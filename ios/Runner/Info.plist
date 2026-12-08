@@ -28,10 +28,10 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>alipay</string>
+			<string>stripe</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>sideQuestAlipay</string>
+				<string>flutterstripe</string>
 			</array>
 		</dict>
 		<dict>
@@ -53,8 +53,6 @@
 	<string></string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
-		<string>alipay</string>
-		<string>alipays</string>
 		<string>https</string>
 		<string>http</string>
 	</array>

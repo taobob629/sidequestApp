@@ -9,6 +9,7 @@ import '../../../../common/dialog_selector.dart';
 import '../../../../controller/user_controller.dart';
 import '../../../../model/login_model.dart';
 import '../../../../utils/datetime_utils.dart';
+import '../../../../utils/string_utils.dart';
 import '../../../../utils/toast_utils.dart';
 import '../../register/register_page.dart';
 import '../secondary_page.dart';
@@ -105,23 +106,24 @@ class OtherRegisterCtr extends GetxController {
   }
 
   void signUp() async {
-    String email = emailEditingController.text.toString();
+    String email = (otherEmail?.isNotEmpty == true
+            ? otherEmail!
+            : emailEditingController.text)
+        .trim();
 
     if (nickNameEditingController.text.isEmpty) {
       showInfo("Please input your nickName".tr);
       return;
     }
 
-    if (otherEmail == null) {
-      if (email.isEmpty) {
-        showInfo("Please input a email as your account".tr);
-        return;
-      }
+    if (email.isEmpty) {
+      showInfo("Please input a email as your account".tr);
+      return;
+    }
 
-      if (!email.contains("@")) {
-        showInfo("Please input a valid email".tr);
-        return;
-      }
+    if (!StringUtil.isEmail(email)) {
+      showInfo("Please input a valid email".tr);
+      return;
     }
 
     if (loginPsdController.text.isEmpty) {
@@ -184,7 +186,7 @@ class OtherRegisterCtr extends GetxController {
         loginModel = await AuthApi.signInDiscord(
           '/peiwan/app/user/discordLogin2',
           discordAppId,
-          otherEmail?.isEmpty == true ? email : otherEmail,
+          email,
           nickName,
           discriminator,
           birth: formatDate(birthday.value, [dd, '/', mm, '/', yyyy]),

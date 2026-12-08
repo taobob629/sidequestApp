@@ -3,16 +3,6 @@
     native <methods>;
 }
 
-# The locally bundled Alipay+ client uses reflection across its internal
-# com.iap packages. Preserve the complete SDK namespace so release builds keep
-# the class names looked up by AlipayPlusClient at runtime.
--keep class com.iap.** { *; }
--keep interface com.iap.** { *; }
-
-# Preserve payment callbacks invoked by the Alipay SDK.
--keep class com.alipay.** { *; }
--keep interface com.alipay.** { *; }
-
 # Preserve WeChat SDK entry points used from Android intents/callbacks.
 -keep class com.tencent.mm.opensdk.** { *; }
 -keep interface com.tencent.mm.opensdk.** { *; }

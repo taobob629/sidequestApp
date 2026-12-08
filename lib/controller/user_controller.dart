@@ -130,24 +130,29 @@ class UserController extends GetxController {
       // A business 401 is returned to callers by the HTTP interceptor. Treat an
       // empty token as a failed session restore so the saved login provider can
       // refresh the session instead of leaving the user logged out.
-      if (loginModel.token.isEmpty) return false;
-      if (!loginModel.needsProfileCompletion) {
+      if (loginModel.token.isEmpty || loginModel.user.id == 0) return false;
+      if (!loginModel.needsProfileCompletion && !loginModel.gotoLogin2) {
         final wasPending = StorageManager.getThirdPartyProfilePending();
+        final completed = await setLocalInfo(
+          loginModel,
+          null,
+          loginFlag: loginModel.login,
+        );
+        if (!completed) return false;
         await StorageManager.setThirdPartyProfilePending(false);
-        await setLocalInfo(loginModel, null, loginFlag: loginModel.login);
         if (wasPending) {
           Get.offAll(() => MainPage());
         }
         return true;
       }
-      await _openThirdPartyProfile(loginModel.login, loginModel.user.email);
+      await setLocalInfo(loginModel, null, loginFlag: loginModel.login);
       return true;
     } catch (_) {
       return false;
     }
   }
 
-  Future<void> _openThirdPartyProfile(String provider, String? email) async {
+  Future<void> openThirdPartyProfile(String provider, String? email) async {
     await StorageManager.setThirdPartyProfilePending(true);
     if (Get.currentRoute.contains('ThirdPartyProfilePage')) return;
     Get.offAll(
@@ -240,11 +245,23 @@ class UserController extends GetxController {
   }
 
   void checkLogin(Function done) {
+    if (redirectPendingThirdPartyProfile()) return;
     if (user.value.id == 0) {
       Get.offAll(() => LoginPage());
     } else {
       done.call();
     }
+  }
+
+  bool redirectPendingThirdPartyProfile() {
+    if (!StorageManager.getThirdPartyProfilePending()) return false;
+    unawaited(
+      openThirdPartyProfile(
+        StorageManager.getString('loginFlag') ?? LoginFlag.google,
+        StorageManager.getAccount(),
+      ),
+    );
+    return true;
   }
 
   Future<void> login({
@@ -485,7 +502,7 @@ class UserController extends GetxController {
     return result;
   }
 
-  Future<void> setLocalInfo(
+  Future<bool> setLocalInfo(
     LoginModel loginModel,
     Function(LoginModel)? done, {
     String? password,
@@ -499,14 +516,28 @@ class UserController extends GetxController {
     String? discriminator,
   }) async {
     if (loginModel.needsProfileCompletion || loginModel.gotoLogin2) {
+      final thirdParty =
+          loginFlag == LoginFlag.ios || loginFlag == LoginFlag.google;
+      if (thirdParty) {
+        if (loginModel.token.isEmpty || loginModel.user.id == 0) {
+          dismissLoading();
+          return false;
+        }
+        await StorageManager.setThirdPartyProfilePending(true);
+        await StorageManager.setAccount(loginModel.user.email);
+      }
       await StorageManager.setToken(loginModel.token);
       if (loginFlag != null && loginFlag.isNotEmpty) {
         await StorageManager.setString('loginFlag', loginFlag);
       }
-      await _updateUser(loginModel.user);
+      // The pending token is only for completing registration, not member access.
+      await _updateUser(thirdParty ? UserModel() : loginModel.user);
       dismissLoading();
-      if (loginFlag == LoginFlag.ios || loginFlag == LoginFlag.google) {
-        await _openThirdPartyProfile(loginFlag!, account?.email);
+      if (thirdParty) {
+        await openThirdPartyProfile(
+          loginFlag!,
+          account?.email ?? loginModel.user.email,
+        );
       } else if (loginFlag == LoginFlag.discord) {
         if (discordAppId != null &&
             email != null &&
@@ -523,12 +554,13 @@ class UserController extends GetxController {
           );
         }
       }
-      return;
+      return false;
     }
 
-    if (loginModel.token.isEmpty) {
+    if (loginModel.token.isEmpty ||
+        (loginModel.validate == 0 && loginModel.user.id == 0)) {
       dismissLoading();
-      return;
+      return false;
     }
 
     if (loginFlag != null && loginFlag.isNotEmpty) {
@@ -555,6 +587,7 @@ class UserController extends GetxController {
       db = DBHelper(loginModel.user.id);
     }
     done?.call(loginModel);
+    return loginModel.validate == 0;
   }
 
   void logout({Function? done}) async {

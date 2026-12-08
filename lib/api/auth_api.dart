@@ -248,7 +248,7 @@ class AuthApi {
       }) async {
     var formData = {
       'userIdentifier': credential.userIdentifier,
-      'email': credential.email ?? email,
+      'email': (email ?? credential.email)?.trim(),
       'givenName': credential.givenName,
       'familyName': credential.familyName,
       'birth': birth,

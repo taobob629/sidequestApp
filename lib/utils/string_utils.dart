@@ -6,11 +6,31 @@
 class StringUtil {
 
   // 邮箱判断
-  static bool isEmail(String input) {
-    String regexEmail =
-        "^([a-z0-9A-Z_-]+[-|\\.]?)+[a-z0-9A-Z_-]@([a-z0-9A-Z_-]+(-[a-z0-9A-Z_-]+)?\\.)+[a-zA-Z]{2,}\$";
-    if (input == null || input.isEmpty) return false;
-    return new RegExp(regexEmail).hasMatch(input);
+  static bool isEmail(String? input) {
+    if (input == null || input.length > 254) return false;
+    final parts = input.split('@');
+    if (parts.length != 2 || parts.first.isEmpty || parts.first.length > 64) {
+      return false;
+    }
+    bool matchesEntirely(RegExp pattern, String value) {
+      final match = pattern.firstMatch(value);
+      return match != null && match.start == 0 && match.end == value.length;
+    }
+
+    final localPart = RegExp(
+      r"^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*$",
+    );
+    if (!matchesEntirely(localPart, parts.first)) return false;
+    final labels = parts.last.split('.');
+    if (labels.length < 2) return false;
+    final domainLabel = RegExp(
+      r'^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$',
+    );
+    if (labels.any((label) => !matchesEntirely(domainLabel, label))) return false;
+    return matchesEntirely(
+      RegExp(r'^(?:[A-Za-z]{2,63}|[xX][nN]--[A-Za-z0-9-]{2,59})$'),
+      labels.last,
+    );
   }
 
   // 纯数字

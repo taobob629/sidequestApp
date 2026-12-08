@@ -7,6 +7,7 @@ import '../../../../controller/user_controller.dart';
 import '../../../../utils/datetime_utils.dart';
 import '../../../../utils/login_flag.dart';
 import '../../../../utils/storage_manager.dart';
+import '../../../../utils/string_utils.dart';
 import '../../../../utils/toast_utils.dart';
 import '../login_page.dart';
 import '../welcome/new_user_welcome_page.dart';
@@ -77,7 +78,7 @@ class ThirdPartyProfileController extends GetxController {
   }
 
   void backToLogin() {
-    Get.offAll(() => LoginPage());
+    UserController.find.logout(done: () => Get.offAll(() => LoginPage()));
   }
 
   Future<void> submit() async {
@@ -94,7 +95,7 @@ class ThirdPartyProfileController extends GetxController {
       showInfo('Please input your Nick Name'.tr);
       return;
     }
-    if (requiresEmail && (email.isEmpty || !email.contains('@'))) {
+    if (!StringUtil.isEmail(email)) {
       showInfo('Please input a valid email'.tr);
       return;
     }
@@ -140,12 +141,13 @@ class ThirdPartyProfileController extends GetxController {
         birth: birthdayText,
       );
       dismissLoading();
-      await UserController.find.setLocalInfo(
+      final completed = await UserController.find.setLocalInfo(
         loginModel,
         null,
         loginFlag: provider,
         password: password,
       );
+      if (!completed) return;
       Get.offAll(
         () => NewUserWelcomePage(
           nickName: nickName,

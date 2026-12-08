@@ -6,7 +6,6 @@ class PayType {
   static const PW_RECHARGE = -2; //陪玩支付
   static const PAY_GIFTS = -3; //送礼物
   static const PW_STRIP_ACCOUNT = 2; //陪玩账户充值
-  static const PW_ALIPAY_ACCOUNT = 3; //陪玩金币账户充值
   static const PW_BUBBLE_TEA_PAY = 4; //奶茶购买
 }
 
@@ -31,7 +30,7 @@ class PayOrderModel {
   late String couponPrice = "0";
   // 优惠券码
   late String couponCode = "";
-  // 支付方式 1 卡(visa、master) 2 余额/陪玩金币  3 微信 4 支付宝
+  // 支付方式 1 Stripe 卡支付 2 余额/陪玩金币
   late int payType = 1;
   // 商品快照
   late String orderShot = "";

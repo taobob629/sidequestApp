@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sq_hub_app/ui/pages/playwith/play_tab_widget.dart';
 
-import '../../../config/app_config.dart';
 import '../../../controller/user_controller.dart';
 import '../../../widget/scaffold_widget.dart';
 import 'balance/my_earnings_page.dart';
@@ -17,7 +16,6 @@ class PlayBalancePage extends StatefulWidget {
 class _PlayBalancePageState extends State<PlayBalancePage> {
   //var tabList = ["Balance", "My earnings"];
   UserController userController = Get.find<UserController>();
-  final ctr = Get.put(PlayBalanceCtr());
 
   @override
   Widget build(BuildContext context) {
@@ -60,24 +58,5 @@ class _PlayBalancePageState extends State<PlayBalancePage> {
     //         MyEarningsPage(),
     //       ]
     //     : [PlayBalanceChild()];
-  }
-}
-
-class PlayBalanceCtr extends GetxController {
-
-  var action = AppConfig.ACTION_PW;
-
-  @override
-  void onInit() {
-    super.onInit();
-
-    AppConfig.init('default', action: action);
-  }
-
-  @override
-  void onClose() {
-    super.onClose();
-
-    AppConfig.init('default', action: AppConfig.ACTION_DEFAULT);
   }
 }

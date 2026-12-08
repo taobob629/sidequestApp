@@ -164,7 +164,7 @@ class MainPageController extends FullLifeCycleController
 
   DateTime? lastPopTime;
 
-  late Timer _timer;
+  Timer? _timer;
 
   BuildContext? myContext;
 
@@ -213,6 +213,7 @@ class MainPageController extends FullLifeCycleController
   @override
   void onReady() {
     super.onReady();
+    if (userController.redirectPendingThirdPartyProfile()) return;
     var firstUse = StorageManager.getFirstUse();
     if (firstUse) {
       Get.offAll(() => SplashPage());
@@ -235,7 +236,7 @@ class MainPageController extends FullLifeCycleController
         if (value.upgrade) {
           Get.dialog(UpgradeDialog(model: value),
               barrierDismissible: !value.force);
-          _timer.cancel();
+          _timer?.cancel();
         }
       });
     });
@@ -266,7 +267,7 @@ class MainPageController extends FullLifeCycleController
   @override
   void onClose() {
     controller.dispose();
-    _timer.cancel();
+    _timer?.cancel();
     super.onClose();
   }
 

@@ -159,8 +159,6 @@ dependencies {
     // Stripe PaymentSheet uses Jetpack Compose internally. Keep every Compose
     // artifact on the same tested BOM set to avoid runtime NoSuchMethodError.
     implementation platform('androidx.compose:compose-bom:2025.09.01')
-    implementation files('libs/alipayplusclient.aar')
-    api 'com.alipay.sdk:alipaysdk-android:15.8.42@aar'
 
     // 解决android:attr/lStar not found错误
     implementation 'androidx.core:core-ktx:1.12.0'

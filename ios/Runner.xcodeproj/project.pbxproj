@@ -9,8 +9,6 @@
 /* Begin PBXBuildFile section */
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		151B3E392C6D96B100E64B38 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 151B3E382C6D96B100E64B38 /* GoogleService-Info.plist */; };
-		152919372C72E0B9000584FC /* AlipayPlusClient.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 152919362C72E0B9000584FC /* AlipayPlusClient.framework */; };
-		152919392C72E0DB000584FC /* AlipayPlusResource.bundle in Resources */ = {isa = PBXBuildFile; fileRef = 152919382C72E0DB000584FC /* AlipayPlusResource.bundle */; };
 		15AE061F2B512A900020E6ED /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 15AE061E2B512A900020E6ED /* StoreKit.framework */; };
 		15C259172D66FC7D0046A4B9 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15C259162D66FC7D0046A4B9 /* NotificationService.swift */; };
 		15C2591B2D66FC7D0046A4B9 /* OneSignalNotificationServiceExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 15C259142D66FC7D0046A4B9 /* OneSignalNotificationServiceExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -69,8 +67,6 @@
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		151B3E382C6D96B100E64B38 /* GoogleService-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
-		152919362C72E0B9000584FC /* AlipayPlusClient.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = AlipayPlusClient.framework; sourceTree = "<group>"; };
-		152919382C72E0DB000584FC /* AlipayPlusResource.bundle */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.plug-in"; path = AlipayPlusClient.framework/AlipayPlusResource.bundle; sourceTree = "<group>"; };
 		155488F52D70074300B86672 /* stripe-ios-spm */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = "stripe-ios-spm"; sourceTree = "<group>"; };
 		15AE061E2B512A900020E6ED /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
 		15C259142D66FC7D0046A4B9 /* OneSignalNotificationServiceExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = OneSignalNotificationServiceExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -122,7 +118,6 @@
 				15D714BC2AE905CE0031D6F6 /* StripePayments in Frameworks */,
 				15AE061F2B512A900020E6ED /* StoreKit.framework in Frameworks */,
 				15D714B02AE905CE0031D6F6 /* Stripe in Frameworks */,
-				152919372C72E0B9000584FC /* AlipayPlusClient.framework in Frameworks */,
 				2B0AE12B1DF071AEFBB9C78B /* Pods_Runner.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -168,7 +163,6 @@
 			isa = PBXGroup;
 			children = (
 				155488F52D70074300B86672 /* stripe-ios-spm */,
-				152919382C72E0DB000584FC /* AlipayPlusResource.bundle */,
 				9740EEB11CF90186004384FC /* Flutter */,
 				97C146F01CF9000F007C117D /* Runner */,
 				15C259152D66FC7D0046A4B9 /* OneSignalNotificationServiceExtension */,
@@ -208,7 +202,6 @@
 		A13396BFA89003F62319E462 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				152919362C72E0B9000584FC /* AlipayPlusClient.framework */,
 				15AE061E2B512A900020E6ED /* StoreKit.framework */,
 				980C8121BBCEF764472AD539 /* Pods_Runner.framework */,
 				A5D2A93033BF27E0673032C5 /* Pods_OneSignalNotificationServiceExtension.framework */,
@@ -325,7 +318,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				152919392C72E0DB000584FC /* AlipayPlusResource.bundle in Resources */,
 				97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */,
 				3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */,
 				151B3E392C6D96B100E64B38 /* GoogleService-Info.plist in Resources */,

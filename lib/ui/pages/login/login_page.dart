@@ -596,6 +596,7 @@ class LoginPageController extends BasePageController {
   }
 
   void returnToMainPage() {
+    if (UserController.find.redirectPendingThirdPartyProfile()) return;
     SystemChannels.textInput.invokeMethod('TextInput.hide');
     Get.offAll(
       () => MainPage(),

@@ -9,6 +9,9 @@ import '../utils/utils.dart';
 
 class PayApi {
   static Future<PayInfoModel> pay(PayOrderModel model) async {
+    if (model.payType == 3 || model.payType == 4) {
+      throw UnsupportedError('Native wallet payments are no longer supported');
+    }
     int type = model.type;
     // flog('type $type payType ${model.payType}');
     switch (type) {
@@ -58,8 +61,6 @@ class PayApi {
         return type == PayType.PW_STRIP_ACCOUNT
             ? '/app/order/balanceToCoin'
             : '/app/order/charge';
-      case 4:
-        return '/app/order/charge';
       default:
         return '/app/order/charge';
     }
@@ -249,7 +250,7 @@ class PayApi {
   }
 
   static Future<void> notifyCardPay(String orderId, String tranId) async {
-    var response = await http.get('/app/pay/notify',
+    await http.get('/app/pay/notify',
         queryParameters: ({"orderId": orderId, "tranId": tranId}));
   }
 

@@ -12,6 +12,7 @@ import '../../../api/auth_api.dart';
 import '../../../controller/user_controller.dart';
 import '../../../model/login_model.dart';
 import '../../../utils/datetime_utils.dart';
+import '../../../utils/string_utils.dart';
 import '../../../utils/toast_utils.dart';
 import '../login/welcome/new_user_welcome_page.dart';
 
@@ -138,7 +139,7 @@ class RegisterPageController extends GetxController {
       return false;
     }
 
-    if (!email.contains("@")) {
+    if (!StringUtil.isEmail(email)) {
       emailFocusNode.requestFocus();
       showInfo("Please input a valid email".tr);
       return false;
@@ -157,7 +158,7 @@ class RegisterPageController extends GetxController {
         showInfo("Please input your guardian email".tr);
         return false;
       }
-      if (!guardian.contains("@")) {
+      if (!StringUtil.isEmail(guardian)) {
         showInfo("Please input a valid guardian email".tr);
         return false;
       }
@@ -237,6 +238,8 @@ class RegisterPageController extends GetxController {
 
   void signUp() async {
     // Get.offAll(LoginPage());
+
+    if (!verifyEmail(true)) return;
 
     email = emailEditingController.text.trim();
     password = passwordEditingController.text.trim();

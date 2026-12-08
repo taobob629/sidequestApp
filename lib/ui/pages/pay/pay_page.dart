@@ -11,7 +11,6 @@ import '../../../config/app_color.dart';
 import '../../../controller/user_controller.dart';
 import '../../../model/pay_order_model.dart';
 import '../../../utils/navigator_helper.dart';
-import '../../../utils/storage_manager.dart';
 import '../../../utils/utils.dart';
 import 'controller.dart';
 
@@ -30,149 +29,61 @@ class PayPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     flog('payOrderModel ${controller.payOrderModel}');
-    final bool isIOSRecharge =
-        Platform.isIOS && controller.payOrderModel.type == PayType.WB;
+    final orderType = controller.payOrderModel.type;
+    final rows = <Widget>[
+      _buildAmount(),
+      Obx(() => _buildBillAddress()),
+      if (orderType != PayType.PW_RECHARGE)
+        Obx(() => _buildCredit(1, controller.payType.value)),
+      if (orderType == PayType.PW_RECHARGE)
+        Obx(
+          () => _buildPayView(
+            "Gold Coins".tr,
+            2,
+            controller.payType.value,
+            subTitle: Row(
+              children: [
+                Image.asset(
+                  "assets/images/ic_balance_money.webp",
+                  width: 14,
+                  height: 14,
+                ),
+                SizedBox(width: 5),
+                Text(
+                  "${controller.coin.value}",
+                  style: TextStyle(color: Colors.white, fontSize: 14),
+                ),
+              ],
+            ),
+          ),
+        )
+      else if (orderType == PayType.PW_STRIP_ACCOUNT)
+        Obx(
+          () => _buildPayView(
+            "Balance".tr,
+            2,
+            controller.payType.value,
+            subTitle: Text(
+              "￡${controller.balance}",
+              style: TextStyle(
+                color: controller.isSufficient() ? Colors.white : Colors.white54,
+              ),
+            ),
+          ),
+        )
+      else if (orderType < PayType.PW_RECHARGE)
+        Obx(() => _buildPayView("Balance".tr, 2, controller.payType.value)),
+    ];
+
     return KeyboardScaffold(
       title: "Pay Confirm".tr,
       body: ListView.separated(
-        itemBuilder: (context, index) =>
-            Platform.isIOS ? iosWidget(index) : androidWidget(index),
+        itemBuilder: (context, index) => rows[index],
         separatorBuilder: (context, index) => 15.verticalSpace,
-        // iOS recharge only supports Card / Apple Pay. Stop the list before
-        // the Alipay row; other order types and Android keep their existing
-        // payment methods.
-        itemCount: isIOSRecharge ? 3 : 5,
+        itemCount: rows.length,
       ),
       floatingActionButton: _buildFloatingActionButton(),
     );
-  }
-
-  Widget iosWidget(int index) {
-    int orderType = controller.payOrderModel.type;
-    //  flog('orderTYpe $orderType');
-    if (index == 0) {
-      return _buildAmount();
-    } else if (index == 1) {
-      return Obx(() => _buildBillAddress());
-    } else if (index == 2) {
-      if (orderType == PayType.PW_RECHARGE) {
-        return Container();
-      }
-      return Obx(() => _buildCredit(1, controller.payType.value));
-    } else if (index == 3) {
-      if (orderType == PayType.PW_STRIP_ACCOUNT) {
-        return Obx(() =>
-            _buildPayView("Alipay".tr, "alipay", 4, controller.payType.value));
-      }
-      if (orderType > 0 || orderType == PayType.PW_RECHARGE) {
-        return Container();
-      } else {
-        return Obx(() =>
-            _buildPayView("Alipay".tr, "alipay", 4, controller.payType.value));
-        //return Container();
-      }
-    } else if (index == 4) {
-      if (orderType == PayType.PW_RECHARGE) {
-        return Obx(() => _buildPayView(
-            "Gold Coins".tr, "balance_money", 2, controller.payType.value,
-            subTitle: Row(
-              children: [
-                Image.asset(
-                  "assets/images/ic_balance_money.webp",
-                  width: 14,
-                  height: 14,
-                ),
-                SizedBox(
-                  width: 5,
-                ),
-                Text(
-                  "${controller.coin.value}",
-                  style: TextStyle(color: Colors.white, fontSize: 14),
-                )
-              ],
-            )));
-      } else if (orderType == PayType.PW_STRIP_ACCOUNT) {
-        return Obx(() => _buildPayView(
-            "Balance".tr, "balance_money", 2, controller.payType.value,
-            subTitle: Obx(() => Text(
-                  "￡${controller.balance}",
-                  style: TextStyle(
-                      color: controller.isSufficient()
-                          ? Colors.white
-                          : Colors.white54),
-                ))));
-      } else if (orderType > -2) {
-        return 0.verticalSpace;
-      } else {
-        return Obx(() => _buildPayView(
-            "Balance".tr, "balance_money", 2, controller.payType.value));
-      }
-    }
-    return 70.verticalSpace;
-  }
-
-  Widget androidWidget(int index) {
-    int orderType = controller.payOrderModel.type;
-    //  flog('orderTYpe $orderType');
-    if (index == 0) {
-      return _buildAmount();
-    } else if (index == 1) {
-      return Obx(() => _buildBillAddress());
-    } else if (index == 2) {
-      if (orderType == PayType.PW_RECHARGE) {
-        return Container();
-      }
-      return Obx(() => _buildCredit(1, controller.payType.value));
-    } else if (index == 3) {
-      if (orderType == PayType.PW_STRIP_ACCOUNT) {
-        return Obx(() =>
-            _buildPayView("Alipay".tr, "alipay", 4, controller.payType.value));
-      }
-      if (orderType > 0 || orderType == PayType.PW_RECHARGE) {
-        return Container();
-      } else {
-        return Obx(() =>
-            _buildPayView("Alipay".tr, "alipay", 4, controller.payType.value));
-        //return Container();
-      }
-    } else if (index == 4) {
-      if (orderType == PayType.PW_RECHARGE) {
-        return Obx(() => _buildPayView(
-            "Gold Coins".tr, "balance_money", 2, controller.payType.value,
-            subTitle: Row(
-              children: [
-                Image.asset(
-                  "assets/images/ic_balance_money.webp",
-                  width: 14,
-                  height: 14,
-                ),
-                SizedBox(
-                  width: 5,
-                ),
-                Text(
-                  "${controller.coin.value}",
-                  style: TextStyle(color: Colors.white, fontSize: 14),
-                )
-              ],
-            )));
-      } else if (orderType == PayType.PW_STRIP_ACCOUNT) {
-        return Obx(() => _buildPayView(
-            "Balance".tr, "balance_money", 2, controller.payType.value,
-            subTitle: Obx(() => Text(
-                  "￡${controller.balance}",
-                  style: TextStyle(
-                      color: controller.isSufficient()
-                          ? Colors.white
-                          : Colors.white54),
-                ))));
-      } else if (orderType > -2) {
-        return 0.verticalSpace;
-      } else {
-        return Obx(() => _buildPayView(
-            "Balance".tr, "balance_money", 2, controller.payType.value));
-      }
-    }
-    return 70.verticalSpace;
   }
 
   Widget _buildFloatingActionButton() {
@@ -384,7 +295,7 @@ class PayPage extends StatelessWidget {
         ));
   }
 
-  Widget _buildPayView(String name, String icon, int value, int groupValue,
+  Widget _buildPayView(String name, int value, int groupValue,
       {Widget? subTitle}) {
     return GestureDetector(
       onTap: () => controller.changePayType(value),
@@ -414,7 +325,6 @@ class PayPage extends StatelessWidget {
             ),
             Spacer(),
             subTitle ?? Container()
-            //Image.asset("assets/images/ic_$icon.webp",height: 24,),
           ],
         ),
       ),

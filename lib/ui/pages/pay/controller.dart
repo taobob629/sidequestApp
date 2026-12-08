@@ -14,7 +14,6 @@ import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:get/get.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:sq_hub_app/ui/pages/order/detail/view.dart';
-import 'package:sq_hub_app/ui/pages/order/list/view.dart';
 
 import '../../../api/address_api.dart';
 import '../../../api/pay_api.dart';
@@ -37,8 +36,7 @@ import '../../dialog/dialog_confirm.dart';
 import '../playwith/play_balance_page.dart';
 
 class PayPageController extends GetxController {
-  static const MethodChannel _channel =
-      const MethodChannel('uk.co.wanyoo.wy.method');
+  static bool _stripePaymentInProgress = false;
 
   late StreamSubscription _streamSubscription;
   static const EventChannel _eventChannel =
@@ -220,7 +218,7 @@ class PayPageController extends GetxController {
   @override
   void onClose() {
     _streamSubscription.cancel();
-    _subscription?.cancel();
+    _subscription.cancel();
     _timer?.cancel();
     _timer == null;
     super.onClose();
@@ -277,105 +275,79 @@ class PayPageController extends GetxController {
     checkCount = 0;
     payOrderModel.payType = payType.value;
     //  flog('payType $payType');
-    if (payType.value == 4) {
+    if (payType.value == 1) {
+      if (_stripePaymentInProgress) return;
+      _stripePaymentInProgress = true;
       try {
+        showLoading();
+        final billingDetails = BillingDetails(
+          name: "${address.value.firstName} ${address.value.lastName}",
+          email: address.value.email,
+          phone: address.value.phone,
+          address: Address(
+            city: address.value.city,
+            country: 'GB',
+            line1: address.value.line1,
+            line2: address.value.line2,
+            state: '',
+            postalCode: address.value.postCode,
+          ),
+        );
+
         PayInfoModel payInfoModel = await PayApi.pay(payOrderModel);
-        if (payInfoModel.result != null &&
-            payInfoModel.result!.appData.isNotEmpty) {
-          final Map params = <String, dynamic>{
-            'info': payInfoModel.result!.appData
-          };
-          //    flog('appdata $params');
-          String result = await _channel.invokeMethod('getAlipay', params);
-          flog("zengchao = $result");
-          dismissLoading();
-          if (result == "gotopay") {
-            Get.dialog(CheckingDialog(tips: "Checking payment result ...".tr),
-                    barrierColor: Colors.black26)
-                .whenComplete(() {
-              _timer?.cancel();
-              Get.find<UserController>().updateInfo();
-            });
-            startTimer(payInfoModel);
-          } else if (result != "cancel") {
-            showError("Unable to open Alipay payment. Please try again.".tr);
-          }
-        } else {
-          dismissLoading();
-          showError("Unable to start Alipay payment. Please try again.".tr);
+        final config = payInfoModel.stripeConfig;
+        if (config == null || payInfoModel.clientSecret.isEmpty) {
+          throw const FormatException('Missing Stripe payment configuration');
         }
-      } on PlatformException catch (e) {
-        flog("Alipay payment sheet error: ${e.code}, ${e.message}");
-        dismissLoading();
-        showError("Unable to open Alipay payment. Please try again.".tr);
-      } catch (e) {
-        flog("Unable to start Alipay payment: $e");
-        dismissLoading();
-        showError("Unable to start Alipay payment. Please try again.".tr);
-      }
-    } else if (payType.value == 1) {
-      showLoading();
-      final billingDetails = BillingDetails(
-        name: "${address.value.firstName} ${address.value.lastName}",
-        email: address.value.email,
-        phone: address.value.phone,
-        address: Address(
-          city: address.value.city,
-          country: 'GB',
-          line1: address.value.line1,
-          line2: address.value.line2,
-          state: '',
-          postalCode: address.value.postCode,
-        ),
-      );
+        Stripe.publishableKey = config.publishableKey;
+        Stripe.merchantIdentifier = 'merchant.com.sidequesthub.sq.hub';
+        Stripe.urlScheme = 'flutterstripe';
+        await Stripe.instance.applySettings();
 
-      String env = StorageManager.getEnv();
-      PayInfoModel payInfoModel = await PayApi.pay(payOrderModel);
+        PaymentSheetApplePay? applePay = payInfoModel.applePay
+            ? PaymentSheetApplePay(merchantCountryCode: config.merchantCountryCode)
+            : null;
+        PaymentSheetGooglePay? googlePay = payInfoModel.googlePay
+            ? PaymentSheetGooglePay(
+                merchantCountryCode: config.merchantCountryCode,
+                testEnv: !config.livemode,
+              )
+            : null;
 
-      PaymentSheetApplePay? applePay = payInfoModel.applePay
-          ? PaymentSheetApplePay(merchantCountryCode: 'GB')
-          : null;
-      PaymentSheetGooglePay? googlePay = payInfoModel.googlePay
-          ? PaymentSheetGooglePay(
-              merchantCountryCode: 'GB',
-              testEnv: env == "prod" ? false : true,
-            )
-          : null;
-
-      await Stripe.instance.initPaymentSheet(
-        paymentSheetParameters: SetupPaymentSheetParameters(
-          paymentIntentClientSecret: payInfoModel.clientSecret,
-          merchantDisplayName: 'Sidequest Hub',
-          customerId: payInfoModel.customerId,
-          customerEphemeralKeySecret: payInfoModel.ephemeralKeySecret,
-          applePay: applePay,
-          googlePay: googlePay,
-          style: ThemeMode.dark,
-          appearance: const PaymentSheetAppearance(
-            colors: PaymentSheetAppearanceColors(
-              background: AppColor.background,
-              componentBackground: Color(0xff444444),
-              componentBorder: Color(0xff78777f),
-              componentDivider: Color(0xff78777f),
-              componentText: Colors.white,
-              primaryText: Colors.white,
-              secondaryText: Color(0xffa5a3b1),
-              placeholderText: Color(0xff969696),
-              primary: Color(0xFFFC3C02),
-              icon: Color(0xffa5a3ae),
-            ),
-            primaryButton: PaymentSheetPrimaryButtonAppearance(
-              shapes: PaymentSheetPrimaryButtonShape(blurRadius: 40.0),
-              colors: PaymentSheetPrimaryButtonTheme(
-                dark: PaymentSheetPrimaryButtonThemeColors(
-                    background: Color(0xFFFC3C02)),
+        await Stripe.instance.initPaymentSheet(
+          paymentSheetParameters: SetupPaymentSheetParameters(
+            paymentIntentClientSecret: payInfoModel.clientSecret,
+            returnURL: 'flutterstripe://redirect',
+            merchantDisplayName: config.merchantDisplayName,
+            customerId: payInfoModel.customerId,
+            customerEphemeralKeySecret: payInfoModel.ephemeralKeySecret,
+            applePay: applePay,
+            googlePay: googlePay,
+            style: ThemeMode.dark,
+            appearance: const PaymentSheetAppearance(
+              colors: PaymentSheetAppearanceColors(
+                background: AppColor.background,
+                componentBackground: Color(0xff444444),
+                componentBorder: Color(0xff78777f),
+                componentDivider: Color(0xff78777f),
+                componentText: Colors.white,
+                primaryText: Colors.white,
+                secondaryText: Color(0xffa5a3b1),
+                placeholderText: Color(0xff969696),
+                primary: Color(0xFFFC3C02),
+                icon: Color(0xffa5a3ae),
+              ),
+              primaryButton: PaymentSheetPrimaryButtonAppearance(
+                shapes: PaymentSheetPrimaryButtonShape(blurRadius: 40.0),
+                colors: PaymentSheetPrimaryButtonTheme(
+                  dark: PaymentSheetPrimaryButtonThemeColors(
+                      background: Color(0xFFFC3C02)),
+                ),
               ),
             ),
+            billingDetails: billingDetails,
           ),
-          billingDetails: billingDetails,
-        ),
-      );
-      try {
+        );
         dismissLoading();
         await Stripe.instance.presentPaymentSheet();
         // Get.dialog(
@@ -388,12 +360,17 @@ class PayPageController extends GetxController {
           Get.find<UserController>().updateInfo();
         });
         startTimer(payInfoModel);
-      } on Exception catch (e) {
+      } catch (e) {
         if (e is StripeException) {
           showInfo(e.error.localizedMessage == null
               ? "Payment Failed!".tr
               : e.error.localizedMessage!);
+        } else {
+          showError('Unable to start payment. Please try again.'.tr);
         }
+      } finally {
+        dismissLoading();
+        _stripePaymentInProgress = false;
       }
     } else if (payType.value == 2) {
       //余额支付
@@ -595,21 +572,7 @@ class PayPageController extends GetxController {
   void _onPayResult(dynamic content) async {
     // 收到android原生eventSink?.success和iOS原生self?.eventSink返回的消息关闭弹窗
     dismissLoading();
-    if (payType.value == 4) {
-      //alipay
-      if (content.toString() == "6001") {
-        //cancel
-        dismissLoading();
-        _timer?.cancel();
-        _timer = null;
-        Get.back(result: true);
-        Get.dialog(
-            ConfirmDialog(
-                title: "Payment Result".tr,
-                info: "The payment has been canceled.".tr),
-            barrierColor: Colors.black26);
-      }
-    } else if (payType.value == 1) {
+    if (payType.value == 1) {
       var result = content as Map;
       String code = result["code"];
       if (code == "0") {

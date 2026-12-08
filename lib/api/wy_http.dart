@@ -77,7 +77,14 @@ class ApiInterceptor extends InterceptorsWrapper {
   @override
   onResponse(Response response, ResponseInterceptorHandler handler) async {
     String requestPath = response.requestOptions.path;
-    flog(' requestPath:$requestPath onResponse api-response ${response}');
+    final body = response.data;
+    final data = body is Map ? body['data'] : null;
+    if (data is Map &&
+        (data.containsKey('clientSecret') || data.containsKey('ephemeralKeySecret'))) {
+      flog(' requestPath:$requestPath payment response received');
+    } else {
+      flog(' requestPath:$requestPath onResponse api-response ${response}');
+    }
     ResponseData respData = ResponseData.fromJson(response.data);
     if (respData.success) {
       response.data = respData.data;
