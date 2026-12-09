@@ -1,12 +1,9 @@
-import 'package:card_swiper/card_swiper.dart';
-import 'package:extended_image/extended_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 
 import '../../../../api/balance_api.dart';
-import '../../../../common/floating_button.dart';
 import '../../../../common/getx_list_controller.dart';
 import '../../../../common/privacy_check.dart';
 import '../../../../common/wy_dialog.dart';
@@ -15,57 +12,23 @@ import '../../../../image_utils.dart';
 import '../../../../model/bank_card_model.dart';
 import '../../../../model/beans/coin_category_bean.dart';
 import '../../../../model/chage_rule_model.dart';
-import '../../../../model/pay_order_model.dart';
-import '../../../../utils/navigator_helper.dart';
 import '../../../../utils/num_utils.dart';
 import '../../../../utils/toast_utils.dart';
-import '../../../../widget/mylistview.dart';
 import '../../../../widget/paixs_widget.dart';
 import '../../../../widget/scaffold_widget.dart';
-import '../../../../widget/views.dart';
 import '../../../dialog/dialog_confirm.dart';
-import '../../profile/balance/charge_item.dart';
 import '../../profile/balance/count_view.dart';
-import '../../profile/balance/item_title.dart';
 import '../dialog_pay_psd.dart';
 
-class PlayBalanceChild extends StatefulWidget {
-  @override
-  _PlayBalanceChildState createState() => _PlayBalanceChildState();
-}
-
-class _PlayBalanceChildState extends State<PlayBalanceChild> {
-  late WalletBalancePageController controller;
-
-  @override
-  void initState() {
-    this.initData();
-    super.initState();
-  }
-
-  UserController userController = Get.find<UserController>();
-
-  ///初始化函数
-  Future initData() async {
-    controller = Get.put(WalletBalancePageController());
-  }
+class PlayBalanceChild extends StatelessWidget {
+  final UserController userController = Get.find<UserController>();
 
   @override
   Widget build(BuildContext context) {
     return ScaffoldWidget(
-      body: MyListView(
-        isShuaxin: false,
-        padding: EdgeInsets.only(top: pmPadd.top + 56),
-        item: (i) => item[i],
-        itemCount: item.length,
-      ),
-      btnBar: FloatingButton(
-        label: "CONFIRM".tr,
-        onTap: () => Get.dialog(ConfirmDialog(
-          title: 'Warning'.tr,
-          info: 'These Coins are only used for SideKick.'.tr,
-          onConfirm: () => controller.pay(),
-        )),
+      body: ListView(
+        padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 56),
+        children: item,
       ),
     );
   }
@@ -73,35 +36,6 @@ class _PlayBalanceChildState extends State<PlayBalanceChild> {
   List<Widget> get item {
     return [
       cardView(),
-      ItemTitle(title: "Recharge".tr, subTitle: ""),
-      PWidget.boxh(8),
-      Obx(() => _buildChargeItems(context!)),
-      // Obx(
-      //   () => ItemTitle(
-      //       title: '',
-      //       subTitle: '',
-      //       customSubTitle: Padding(
-      //         padding: EdgeInsets.only(left: 10),
-      //         child: controller.iconByChargeRatio == 0
-      //             ? Text(
-      //                 "Other recharge amount".tr,
-      //                 style: TextStyle(color: Colors.white, fontSize: 18),
-      //               ): Row(
-      //           children: [
-      //             PWidget.image('assets/images/ic_balance_money.webp', [16, 16]),
-      //             Text(
-      //               " ${controller.iconByChargeRatio}",
-      //               style: TextStyle(color: Colors.yellow,fontSize: 18),
-      //             )
-      //           ],
-      //         ),
-      //       ),
-      //       actions: Text(
-      //         '${'Min'.tr}:£1',
-      //         style: TextStyle(color: Colors.white54, fontFamily: "DIN", fontSize: 18),
-      //       )),
-      // ),
-      // _buildCustomInput(),
       PWidget.container(
         PWidget.column([
           PWidget.text('${'Tips'.tr}:', [Color(0xffEEF3FF)]),
@@ -112,35 +46,7 @@ class _PlayBalanceChildState extends State<PlayBalanceChild> {
         ]),
         {'pd': 16},
       ),
-      // ItemTitle(title: "Top Up Account", subTitle: ""),
-      // _buildAccountSelect(context!),
     ];
-  }
-
-  Widget _buildCustomInput() {
-    return Container(
-        margin: const EdgeInsets.symmetric(horizontal: 15),
-        padding: const EdgeInsets.only(top: 10),
-        decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: Colors.white24))),
-        child: TextField(
-          maxLines: 1,
-          inputFormatters: [PrecisionLimitFormatter(2)],
-          controller: controller.amountController,
-          focusNode: controller.amountFocusNode,
-          cursorColor: Colors.white70,
-          textAlign: TextAlign.center,
-          keyboardType: TextInputType.numberWithOptions(decimal: true),
-          style: const TextStyle(
-              color: Colors.white, fontSize: 26, fontFamily: "DIN"),
-          onSubmitted: (text) => controller.changeCustomAmount(text),
-          decoration: const InputDecoration(
-              hintText: "£1",
-              hintStyle: TextStyle(
-                  fontSize: 26, color: Colors.white30, fontFamily: "DIN"),
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.only(top: 0)),
-        ));
   }
 
   Widget cardView() {
@@ -183,12 +89,11 @@ class _PlayBalanceChildState extends State<PlayBalanceChild> {
                   CountView(
                     customIcon: "assets/images/coin_red.webp",
                     title: "Coin".tr,
-                    // count: "${controller.coin}",
                     count: "${userController.userProfile.coin}",
                     icon: '',
                   ),
                   CountView(
-                      icon: "votes",
+                      icon: ImageUtils.ic_balance_votes,
                       title: "Diamond".tr,
                       count: "${userController.userProfile.diamond}"),
                 ],
@@ -198,30 +103,7 @@ class _PlayBalanceChildState extends State<PlayBalanceChild> {
     );
   }
 
-  Widget _buildChargeItems(BuildContext context) {
-    List<Widget> itemList = [];
-    int index = 0;
-    controller.list.forEach((element) {
-      itemList.add(ChargeItem(
-        showCoin: true,
-        index: index,
-        item: element,
-        selected: index == controller.productIndex.value,
-        onTap: (idx) => controller.changeProductIndex(idx),
-      ));
-      index++;
-    });
-    return GridView.count(
-      physics: NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      shrinkWrap: true,
-      crossAxisCount: 3,
-      mainAxisSpacing: 15,
-      crossAxisSpacing: 8,
-      childAspectRatio: 104 / 122,
-      children: itemList,
-    );
-  }
+
 }
 
 class BottomPath extends CustomClipper<Path> {
@@ -566,31 +448,6 @@ class WalletBalancePageController extends GetxListController {
     selectedBank = bank;
     accountType.value = bank.id;
     selectedBankCardNumber.value = selectedBank?.cardNumber ?? 'Account';
-  }
-
-  void pay() {
-    if (Get.isDialogOpen == true) Get.back();
-    PayOrderModel payOrderModel = PayOrderModel()..type = 2;
-    String amountStr = amountController.text;
-    double amount = 0.0;
-    if (amountStr.isNotEmpty) {
-      amount = double.parse(amountStr);
-      if (!isValidateAmount(amountStr, 1)) {
-        showInfo('Please enter an valid number greater than 1'.tr);
-        return;
-      }
-    }
-    if (amount == 0) {
-      CoinChargeRuleModel model = list[productIndex.value];
-      amount = double.parse(model.money) * 1.0;
-      payOrderModel.chargeid = model.id;
-    }
-
-    payOrderModel.goodsPrice = "$amount";
-    payOrderModel.totalAmount = "$amount";
-    NavigatorHelper.gotoPayPage(payOrderModel, whenComplete: () {
-      updateCoinAndDiamonds();
-    });
   }
 
   Future<void> updateCoinAndDiamonds() async {

@@ -57,20 +57,6 @@ class PayPage extends StatelessWidget {
             ),
           ),
         )
-      else if (orderType == PayType.PW_STRIP_ACCOUNT)
-        Obx(
-          () => _buildPayView(
-            "Balance".tr,
-            2,
-            controller.payType.value,
-            subTitle: Text(
-              "￡${controller.balance}",
-              style: TextStyle(
-                color: controller.isSufficient() ? Colors.white : Colors.white54,
-              ),
-            ),
-          ),
-        )
       else if (orderType < PayType.PW_RECHARGE)
         Obx(() => _buildPayView("Balance".tr, 2, controller.payType.value)),
     ];

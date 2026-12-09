@@ -9,6 +9,9 @@ import '../utils/utils.dart';
 
 class PayApi {
   static Future<PayInfoModel> pay(PayOrderModel model) async {
+    if (model.isPlayWithTopUp) {
+      throw UnsupportedError('SideKick top-ups are no longer available.');
+    }
     if (model.payType == 3 || model.payType == 4) {
       throw UnsupportedError('Native wallet payments are no longer supported');
     }
@@ -18,7 +21,6 @@ class PayApi {
       case PayType.BUY_GOODS:
         return await _buy(model);
       case PayType.WB:
-      case PayType.PW_STRIP_ACCOUNT:
         return await _charge(model);
       case PayType.PW_RECHARGE:
         return await _play(model);
@@ -45,22 +47,19 @@ class PayApi {
       "phrase": 0,
       'chargeid': model.chargeid
     };
-    var response = await http.post(getUrlByPayType(model.payType, model.type),
+    var response = await http.post(getUrlByPayType(model.payType),
         data: formData);
 
     return PayInfoModel.fromJson(response.data);
   }
 
-  static getUrlByPayType(int paytype, int type) {
-    // flog('paytype $paytype type $type');
+  static getUrlByPayType(int paytype) {
     switch (paytype) {
       case 1:
       case 9999:
         return '/app/order/stripe/charge';
       case 2:
-        return type == PayType.PW_STRIP_ACCOUNT
-            ? '/app/order/balanceToCoin'
-            : '/app/order/charge';
+        return '/app/order/charge';
       default:
         return '/app/order/charge';
     }

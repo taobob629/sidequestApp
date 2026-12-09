@@ -5,7 +5,6 @@ import 'package:sq_hub_app/ui/pages/profile/address/list/address_page.dart';
 import 'package:sq_hub_app/utils/toast_utils.dart';
 import 'package:sq_hub_app/utils/utils.dart';
 
-import '../api/post_api.dart';
 import '../api/profile_api.dart';
 import '../api/wy_http.dart';
 import '../common/address_model.dart';
@@ -40,7 +39,10 @@ class NavigatorHelper {
     bool offPage = false,
     Function? whenComplete,
   }) {
-    // showInfo('Please recharge via our store till');
+    if (payOrderModel.isPlayWithTopUp) {
+      showInfo('SideKick top-ups are no longer available.'.tr);
+      return;
+    }
     if (offPage) {
       Get.off(
         () => PayPage(payOrderModel: payOrderModel),

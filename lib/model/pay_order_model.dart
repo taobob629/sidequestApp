@@ -1,16 +1,18 @@
-
-
 class PayType {
   static const BUY_GOODS = -1; //购买商品
   static const WB = 0; //网吧账户充值
-  static const PW_RECHARGE = -2; //陪玩支付
+  static const PW_RECHARGE = -2; //陪玩金币余额消费
   static const PAY_GIFTS = -3; //送礼物
-  static const PW_STRIP_ACCOUNT = 2; //陪玩账户充值
+  static const PW_TOP_UP = 2; //旧陪玩账户充值，App 已禁用
+  static const PW_LEGACY_TOP_UP = 3; //旧陪玩充值类型，App 已禁用
   static const PW_BUBBLE_TEA_PAY = 4; //奶茶购买
 }
 
 class PayOrderModel {
-  /// 订单类型 -1购买商品 0网吧账户充值  >=5 开会员 -2陪玩支付 2陪玩账户充值 -3打赏/送礼物
+  bool get isPlayWithTopUp =>
+      type == PayType.PW_TOP_UP || type == PayType.PW_LEGACY_TOP_UP;
+
+  /// 订单类型 -1商品 0网吧充值 >=5会员 -2陪玩消费 -3礼物 2/3旧陪玩充值（禁用）
   late int type = 0;
   // 0充值，1订阅
   late int flag = 0;

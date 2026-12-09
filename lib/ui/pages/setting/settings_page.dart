@@ -22,6 +22,7 @@ import '../../dialog/dialog_comment.dart';
 import '../../dialog/dialog_confirm.dart';
 import '../../dialog/dialog_upgrade.dart';
 import '../main_page.dart';
+import '../notification/notification_page.dart';
 import '../profile/my_profile/profile_edit_page.dart';
 import '../profile/vip/vip_page.dart';
 import 'about_page.dart';
@@ -35,7 +36,8 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BaseScaffold(
         title: "Settings".tr,
-        body: Column(
+        body: ListView(
+          padding: const EdgeInsets.only(bottom: 100),
           children: [
             SettingItem(
               title: "ID".tr,
@@ -104,8 +106,15 @@ class SettingsPage extends StatelessWidget {
               info: UserController.find.user.value.email,
               onTap: () => controller.deleteAccount(),
             ),
+            Obx(() => SettingItem(
+              title: 'Notifications'.tr,
+              info: UserController.find.showProfileBadge.value ? 'Unread'.tr : '',
+              onTap: () => UserController.find.checkLogin(
+                () => Get.to(() => NotificationPage(), transition: Transition.noTransition),
+              ),
+            )),
             SettingItem(
-              title: "Notifications".tr,
+              title: "Notification settings".tr,
               onTap: () => Get.to(() => ReceiveNotifyPage(), transition: Transition.noTransition)
                   ?.then((value) => UserController.find.updateInfo()),
             ),

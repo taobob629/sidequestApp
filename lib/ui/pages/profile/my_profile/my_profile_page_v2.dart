@@ -15,10 +15,10 @@ import '../../../../utils/storage_manager.dart';
 import '../../../../utils/toast_utils.dart';
 import '../../../consum/list/view.dart';
 import '../../booking/booking_page.dart';
-import '../../notification/notification_page.dart';
 import '../../order/list/view.dart';
 import '../../setting/settings_page.dart';
 import '../balance/balance_page.dart';
+import '../badges/badge_collection_page.dart';
 import '../integral/integral_home_page.dart';
 import '../qrcode/my_qr_code_page.dart';
 import 'my_dashboard_page.dart';
@@ -743,39 +743,36 @@ class MyProfilePageV2 extends StatelessWidget {
             ),
       ),
       _ProfileAction(
-        title: 'Notifications'.tr,
-        icon: ImageUtils.message_icon,
-        showBadge: userController.showProfileBadge.value,
+        title: 'Badges'.tr,
+        icon: 'assets/images/honours/first-quest.png',
         onTap:
-            () => Get.to(
-              () => NotificationPage(),
-              transition: Transition.noTransition,
+            () => userController.checkLogin(
+              () => Get.to(
+                () => const BadgeCollectionPage(),
+                transition: Transition.noTransition,
+              ),
             ),
       ),
     ];
 
-    return Obx(() {
-      actions.last.showBadge = userController.showProfileBadge.value;
-
-      return Container(
-        height: compact ? 150.h : 166.h,
-        decoration: BoxDecoration(
-          color: _ProfileV2Colors.surface,
-          borderRadius: BorderRadius.circular(compact ? 14.r : 16.r),
-          border: Border.all(color: _ProfileV2Colors.outline),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Row(
-          children: [
-            _quickActionColumn(actions[0], actions[3], compact),
-            _quickActionDivider(compact),
-            _quickActionColumn(actions[1], actions[4], compact),
-            _quickActionDivider(compact),
-            _quickActionColumn(actions[2], actions[5], compact),
-          ],
-        ),
-      );
-    });
+    return Container(
+      height: compact ? 150.h : 166.h,
+      decoration: BoxDecoration(
+        color: _ProfileV2Colors.surface,
+        borderRadius: BorderRadius.circular(compact ? 14.r : 16.r),
+        border: Border.all(color: _ProfileV2Colors.outline),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        children: [
+          _quickActionColumn(actions[0], actions[3], compact),
+          _quickActionDivider(compact),
+          _quickActionColumn(actions[1], actions[4], compact),
+          _quickActionDivider(compact),
+          _quickActionColumn(actions[2], actions[5], compact),
+        ],
+      ),
+    );
   }
 
   Widget _quickActionColumn(
@@ -809,35 +806,17 @@ class MyProfilePageV2 extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                SizedBox(
-                  width: compact ? 34.w : 38.w,
-                  height: compact ? 34.w : 38.w,
-                  child: Center(
-                    child: Image.asset(
-                      action.icon,
-                      width: compact ? 25.w : 27.w,
-                      height: compact ? 25.w : 27.w,
-                      fit: BoxFit.contain,
-                    ),
-                  ),
+            SizedBox(
+              width: compact ? 34.w : 38.w,
+              height: compact ? 34.w : 38.w,
+              child: Center(
+                child: Image.asset(
+                  action.icon,
+                  width: compact ? 25.w : 27.w,
+                  height: compact ? 25.w : 27.w,
+                  fit: BoxFit.contain,
                 ),
-                if (action.showBadge)
-                  Positioned(
-                    top: -1.h,
-                    right: -4.w,
-                    child: Container(
-                      width: 7.w,
-                      height: 7.w,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFF5B4D),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-              ],
+              ),
             ),
             SizedBox(height: compact ? 4.h : 7.h),
             Padding(
@@ -1011,13 +990,11 @@ class _ProfileAction {
     required this.title,
     required this.icon,
     required this.onTap,
-    this.showBadge = false,
   });
 
   final String title;
   final String icon;
   final VoidCallback onTap;
-  bool showBadge;
 }
 
 class _NoScrollbarBehavior extends ScrollBehavior {

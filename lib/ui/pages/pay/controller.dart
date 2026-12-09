@@ -33,7 +33,6 @@ import '../../../utils/storage_manager.dart';
 import '../../../utils/toast_utils.dart';
 import '../../../utils/utils.dart';
 import '../../dialog/dialog_confirm.dart';
-import '../playwith/play_balance_page.dart';
 
 class PayPageController extends GetxController {
   static bool _stripePaymentInProgress = false;
@@ -183,29 +182,10 @@ class PayPageController extends GetxController {
 
   ///硬币
   var coin = 0.obs;
-  RxString _balance = RxString('');
-
-  String get balance => _balance.value;
-
-  set balance(String value) {
-    _balance.value = value;
-  }
-
-  isSufficient() {
-    try {
-      double balanceValue = double.parse(balance);
-      double amount = double.parse(payOrderModel.totalAmount);
-      if (amount < balanceValue) return true;
-      return false;
-    } catch (e) {
-      return false;
-    }
-  }
 
   Future<int> getCoin() async {
     await http.get('/peiwan/app/user/getCoin').then((res) async {
       coin.value = res.data['coin'];
-      balance = res.data['balance'];
     }).catchError((e) {});
     return coin.value;
   }
@@ -229,6 +209,7 @@ class PayPageController extends GetxController {
   }
 
   void pay({bool isPlay = false}) async {
+    if (_rejectPlayWithTopUp()) return;
     flog('pay 正常支付进来了');
     if (Platform.isIOS && payOrderModel.type == PayType.WB) {
       payType.value = 1;
@@ -272,6 +253,7 @@ class PayPageController extends GetxController {
   Future<void> confirmPay({
     bool isPlay = false,
   }) async {
+    if (_rejectPlayWithTopUp()) return;
     checkCount = 0;
     payOrderModel.payType = payType.value;
     //  flog('payType $payType');
@@ -383,12 +365,7 @@ class PayPageController extends GetxController {
           Get.dialog(
             ConfirmDialog(
               title: "Payment Result".tr,
-              info: "Insufficient coin, Please recharge first!".tr,
-              onConfirm: () {
-                Get.back();
-                Get.back();
-                Get.to(() => PlayBalancePage());
-              },
+              info: "Insufficient coin balance.".tr,
             ),
             barrierColor: Colors.black26,
           );
@@ -613,6 +590,7 @@ class PayPageController extends GetxController {
    * 苹果内购
    */
   inAppPay() {
+    if (_rejectPlayWithTopUp()) return;
     flog('pay 苹果内购进来了');
     //苹果内购
     if (cartController.products.isEmpty) {
@@ -641,6 +619,13 @@ class PayPageController extends GetxController {
       purchaseParam: purchaseParam,
       autoConsume: true,
     );
+  }
+
+  bool _rejectPlayWithTopUp() {
+    if (!payOrderModel.isPlayWithTopUp) return false;
+    dismissLoading();
+    showInfo('SideKick top-ups are no longer available.'.tr);
+    return true;
   }
 
   parsePrice(var price) {
