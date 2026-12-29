@@ -7,7 +7,6 @@ import '../model/qr_login.dart';
 import '../model/qr_login_info.dart';
 import '../model/user_model.dart';
 import '../utils/platform_utils.dart';
-import '../utils/storage_manager.dart';
 import '../utils/utils.dart';
 import 'wy_http.dart';
 
@@ -226,11 +225,9 @@ class AuthApi {
       String email,
       String password,
       ) async {
-    String pushToken = StorageManager.getPushToken();
     var formData = {
       "username": email,
       "password": password,
-      "pushToken": pushToken
     };
     var response = await http.post('/web/index/login', data: formData);
     return LoginModel.fromJson(response.data);

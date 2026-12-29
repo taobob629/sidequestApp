@@ -1,5 +1,4 @@
 import 'dart:convert' as convert;
-import 'dart:developer';
 import 'dart:io';
 
 import 'package:flutter/rendering.dart';
@@ -29,7 +28,6 @@ class StorageManager {
   static const String kLoginTime = 'kLoginTime';
   static const String kCart = 'kCart';
   static const String kCredit = 'kCredit';
-  static const String kPushToken = 'kPushToken';
   static const String kEnv = 'kEnv';
   static const String kOnline = 'kOnline'; //是否通过审核在线版
   static const String kPayPasswordCheckTime = 'kPayPasswordCheckTime';
@@ -46,6 +44,11 @@ class StorageManager {
   static init() async {
     temporaryDirectory = await getTemporaryDirectory();
     sharedPreferences = await SharedPreferences.getInstance();
+    // Remove the obsolete subscription ID on upgrade without reading its value.
+    const legacySubscription = 'kPushToken';
+    if (sharedPreferences.containsKey(legacySubscription)) {
+      await sharedPreferences.remove(legacySubscription);
+    }
   }
 
   static UserModel getUser() {
@@ -99,19 +102,6 @@ class StorageManager {
       kPayPasswordCheckTime,
       value.millisecondsSinceEpoch.toString(),
     );
-  }
-
-  static String getPushToken() {
-    String? value = sharedPreferences.getString(kPushToken);
-    if (value == null) {
-      return "";
-    }
-    return value;
-  }
-
-  static void setPushToken(String? value) {
-    log("PushToken::$value", name: "WY");
-    sharedPreferences.setString(kPushToken, value == null ? "" : value);
   }
 
   static String getAccount() {

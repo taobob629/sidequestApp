@@ -466,8 +466,6 @@ const Map<String, String> en_US = {
   'Please input your voucher code': 'Please input your voucher code',
   'Expire date': 'Expire date',
   'Developer': 'Developer',
-  'Push Token': 'Push Token',
-  'The push token has been copied to your clipboard': 'The push token has been copied to your clipboard',
   'Environment': 'Environment',
   'Select your birthday': 'Select your birthday',
   'Edit photo': 'Edit photo',

@@ -106,13 +106,12 @@ class SettingsPage extends StatelessWidget {
               info: UserController.find.user.value.email,
               onTap: () => controller.deleteAccount(),
             ),
-            Obx(() => SettingItem(
+            SettingItem(
               title: 'Notifications'.tr,
-              info: UserController.find.showProfileBadge.value ? 'Unread'.tr : '',
               onTap: () => UserController.find.checkLogin(
                 () => Get.to(() => NotificationPage(), transition: Transition.noTransition),
               ),
-            )),
+            ),
             SettingItem(
               title: "Notification settings".tr,
               onTap: () => Get.to(() => ReceiveNotifyPage(), transition: Transition.noTransition)

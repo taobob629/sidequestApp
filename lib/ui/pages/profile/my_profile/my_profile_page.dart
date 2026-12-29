@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:badges/badges.dart' as badges;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -541,17 +540,14 @@ class MyProfilePage extends StatelessWidget {
                         ),
 
                         Expanded(
-                          child: Obx(() => _dashboardLabelItem(
-                                ImageUtils.message_icon,
-                                "Notifications".tr,
-                                onTap: () => Get.to(
-                                  () => NotificationPage(),
-                                  transition: Transition.noTransition,
-                                ),
-                                badgeNum: userController.showProfileBadge.value
-                                    ? 9999
-                                    : 0,
-                              )),
+                          child: _dashboardLabelItem(
+                            ImageUtils.message_icon,
+                            "Notifications".tr,
+                            onTap: () => Get.to(
+                              () => NotificationPage(),
+                              transition: Transition.noTransition,
+                            ),
+                          ),
                         ),
                         Expanded(
                           child: Container(),
@@ -801,7 +797,7 @@ class MyProfilePage extends StatelessWidget {
   }
 
   Widget _dashboardLabelItem(String imageName, String title,
-          {Function()? onTap, int badgeNum = 0}) =>
+          {Function()? onTap}) =>
       GestureDetector(
         onTap: () => onTap?.call(),
         behavior: HitTestBehavior.opaque,
@@ -810,23 +806,10 @@ class MyProfilePage extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              badges.Badge(
-                showBadge: badgeNum > 0,
-                badgeContent: Text(
-                  badgeNum == 9999 ? '' : '$badgeNum',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 10.sp,
-                  ),
-                ),
-                badgeColor: Color(0xffFF4848),
-                position: badges.BadgePosition(end: -10, top: -6),
-                alignment: Alignment.topRight,
-                child: Image.asset(
-                  imageName,
-                  width: 24.w,
-                  height: 24.w,
-                ),
+              Image.asset(
+                imageName,
+                width: 24.w,
+                height: 24.w,
               ),
               6.verticalSpace,
               Text(

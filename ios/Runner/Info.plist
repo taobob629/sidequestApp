@@ -64,7 +64,7 @@
 		<true/>
 	</dict>
 	<key>NSUserNotificationUsageDescription</key>
-    <string>We need notification permission to push important information.</string>
+	<string>Allow notifications for local reminders.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>need to use your camera to take a photo or scan QR code</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
@@ -102,10 +102,6 @@
 	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>remote-notification</string>
-	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

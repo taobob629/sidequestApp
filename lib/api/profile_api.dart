@@ -1,5 +1,3 @@
-import 'package:sq_hub_app/utils/storage_manager.dart';
-
 import '../api/wy_http.dart';
 import '../model/album_item_model.dart';
 import '../model/game_detail_model.dart';
@@ -15,9 +13,7 @@ abstract class ProfileApi {
 
   /// profile 用户信息
   static Future getProfileInfo() async {
-    String pushToken = StorageManager.getPushToken();
-    var response = await http.get('/sideQuest/app/sq/user/memberInfo2',
-        queryParameters: {"pushToken": pushToken});
+    var response = await http.get('/sideQuest/app/sq/user/memberInfo2');
     return ProfileModel.fromJson(response.data);
   }
 

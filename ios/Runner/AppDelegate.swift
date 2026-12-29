@@ -19,7 +19,7 @@ import ai_barcode
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
         #if SQ_DUO_PREVIEW && targetEnvironment(simulator)
-        // Push plugins may initialize during registration, before Dart runs.
+        // The offline simulator preview needs only the QR renderer.
         if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AiBarcodePlugin") {
             AiBarcodePlugin.register(with: registrar)
         }

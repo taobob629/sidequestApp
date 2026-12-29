@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:get/get.dart';
 import 'package:sq_hub_app/ui/pages/profile/address/list/address_page.dart';
 import 'package:sq_hub_app/utils/toast_utils.dart';
-import 'package:sq_hub_app/utils/utils.dart';
 
 import '../api/profile_api.dart';
 import '../api/wy_http.dart';
@@ -15,16 +14,12 @@ import '../model/pay_order_model.dart';
 import '../model/task_model.dart';
 import '../ui/pages/booking/booking_page.dart';
 import '../ui/pages/events/event/event_page.dart';
-import '../ui/pages/friend/approval/approval_page.dart';
 import '../ui/pages/home/news_page.dart';
-import '../ui/pages/hubs/bubble_tea_detail_page.dart';
-import '../ui/pages/notification/notification_page.dart';
 import '../ui/pages/pay/pay_page.dart';
 import '../ui/pages/playwith/play_balance_page.dart';
 import '../ui/pages/profile/balance/balance_page.dart';
 import '../ui/pages/profile/coupon/coupon_page.dart';
 import '../ui/pages/profile/edit/edit_profile_page.dart';
-import '../ui/pages/profile/integral/integral_detail_page.dart';
 import '../ui/pages/profile/other_profile/other_profile_page.dart';
 import '../ui/pages/profile/task/detail/task_detail_page.dart';
 import '../ui/pages/search/search_page.dart';
@@ -148,54 +143,6 @@ class NavigatorHelper {
           }
         })
         .whenComplete(() => whenComplete?.call());
-  }
-
-  static Future<void> notificationJump(
-    Map<String, dynamic>? additionalData,
-  ) async {
-    flog("additionalData = $additionalData");
-    if (additionalData == null) return;
-    switch (additionalData["type"]) {
-      case "event":
-        Get.to(
-          () => EventPage(
-            id: additionalData["id"],
-            type: additionalData['eventType'],
-          ),
-        );
-        break;
-
-      case "news":
-        Get.to(
-          () => NewsPage(id: additionalData["id"]),
-          transition: Transition.noTransition,
-        );
-        break;
-
-      case "goods":
-        BubbleTeaDetailPage.open(productId: additionalData["id"]);
-        break;
-
-      case "friends":
-        Get.to(() => ApprovalPage());
-        break;
-
-      case "voucher":
-        gotoCouponPage(couponType: 5);
-        break;
-
-      case "booking":
-        Get.to(() => BookingPage());
-        break;
-
-      case "points":
-        Get.to(() => IntegralDetailPage(), arguments: additionalData["id"]);
-        break;
-
-      default:
-        Get.to(() => NotificationPage());
-        break;
-    }
   }
 
   static Future<void> gotoConfigTarget(String content) async {

@@ -80,7 +80,6 @@ dependencies:
   libphonenumber_plugin: 0.3.1
   equatable: ^2.0.5
   collection: ^1.18.0
-  onesignal_flutter: 5.5.1
   flutter_ume_plus: ^5.2.1
   in_app_purchase: ^3.1.0
 

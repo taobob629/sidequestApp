@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_ume_plus/flutter_ume_plus.dart';
-import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sq_hub_app/utils/dev_network_inspector.dart';
 import 'package:sq_hub_app/utils/platform_utils.dart';
@@ -30,12 +29,6 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   HttpOverrides.global = HttpsOverrides();
-
-  //Remove this method to stop OneSignal Debugging
-  OneSignal.Debug.setLogLevel(OSLogLevel.verbose);
-  // OneSignal.initialize("2e18b91f-f1f0-4faa-85fd-13b564ae7ad9");
-  OneSignal.initialize("d476c63a-6ddb-440c-868a-4345808db89f");
-  OneSignal.Notifications.requestPermission(true);
 
   await getAppPackageInfo();
   await AppConfig.init("default");

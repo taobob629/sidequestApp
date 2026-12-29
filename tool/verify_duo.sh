@@ -48,6 +48,7 @@ PY
 read -r runtime phone duo < "$scratch/types"
 
 export FLUTTER_SUPPRESS_ANALYTICS=true COCOAPODS_DISABLE_STATS=true
+unset FLUTTER_DEVICE_ID
 version=$(tr -d '[:space:]' < .flutter-version)
 revision=fd84ba6db81a704a5cc59ea539c3ecc244c930b3
 if ! command -v flutter >/dev/null || ! flutter --version --machine | grep -q "$revision"; then
@@ -75,27 +76,36 @@ case "${PUB_HOSTED_URL:-https://pub.dev}" in
   *) fail "仅支持 pub.dev 或 pub.flutter-io.cn，请核对 PUB_HOSTED_URL。" ;;
 esac
 flutter pub get --enforce-lockfile
+app=build/ios/iphonesimulator/Runner.app
+check_push_removed() {
+  [[ -s ios/Podfile.lock && -d "$app" ]] || fail "未找到 Pods 锁文件或 Runner.app，无法核对依赖。"
+  if grep -qi 'onesignal' ios/Podfile.lock || [[ -n "$(find "$app" -iname '*onesignal*' -print -quit)" ]]; then
+    fail "检测到旧推送组件残留，停止安装。"
+  fi
+}
 # Compile the regular plugin registry as well. Only install the offline build.
 flutter build ios --simulator --debug --no-pub --target lib/main.dart
+check_push_removed
 echo "Runner (normal Debug entry) compiled only" >> "$report/versions.txt"
 cp ios/Flutter/Debug.xcconfig "$scratch/Debug.xcconfig"
 printf '\nSWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) SQ_DUO_PREVIEW\n' >> ios/Flutter/Debug.xcconfig
 flutter build ios --simulator --debug --no-pub --target tool/duo_preview.dart
-app=build/ios/iphonesimulator/Runner.app
+check_push_removed
 plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Info.plist"; }
 bundle=$(plist CFBundleIdentifier)
-[[ -d "$app/PlugIns/OneSignalNotificationServiceExtension.appex" ]] || fail "通知扩展缺失。"
 [[ "$(plist MinimumOSVersion)" == 15.0 ]] || fail "Runner 最低 iOS 版本与 15.0 不一致。"
 [[ -n "$(find "$app" -name LaunchScreen.storyboardc -print -quit)" ]] || fail "启动画面缺失。"
 [[ "$(plist UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneDelegateClassName)" == FlutterSceneDelegate ]] || fail "场景代理配置不匹配。"
 grep -Eq '^FLUTTER_TARGET=(.*/)?tool/duo_preview\.dart$' ios/Flutter/Generated.xcconfig || fail "不是离线入口，停止安装。"
+LC_ALL=C grep -aFq 'SIDEQUEST-OFFLINE-DEMO' "$app/Frameworks/App.framework/flutter_assets/kernel_blob.bin" ||
+  fail "Dart 构建产物中缺少离线样板标记，停止安装。"
 # This channel method only exists in the simulator's plugin allowlist build.
 if ! LC_ALL=C grep -aq 'duoDisplayRegions' "$app/Runner" &&
    ! LC_ALL=C grep -aq 'duoDisplayRegions' "$app/Runner.debug.dylib"; then
   fail "未找到离线原生通道，停止安装。"
 fi
-echo "Runner minimum iOS $(plist MinimumOSVersion), scene + launch screen + extension present" >> "$report/versions.txt"
-grep -E '^  - (Stripe |StripePaymentSheet |OneSignalXCFramework |PhoneNumberKit |ai_barcode )' ios/Podfile.lock >> "$report/versions.txt" || true
+echo "Runner minimum iOS $(plist MinimumOSVersion), scene + launch screen present, legacy push components absent" >> "$report/versions.txt"
+grep -E '^  - (Stripe |StripePaymentSheet |PhoneNumberKit |ai_barcode |local_notifications_for_us )' ios/Podfile.lock >> "$report/versions.txt" || true
 
 # Require a fresh measurement from the Flutter view and a foreground UIKit scene.
 wait_for_frame() {

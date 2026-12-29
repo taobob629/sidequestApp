@@ -3,7 +3,6 @@ const Map<String, String> zh_CN = {
   'No badges are available yet.': '暂时没有可展示的徽章，请稍后重试。',
   'Badge requirements are not available yet.': '获得条件暂未提供。',
   'Notification settings': '通知设置',
-  'Unread': '未读',
   'Your collection': '我的徽章',
   'badge_count': '已获得 @earned / @total 枚',
   'badge_rank': '第 @rank 名',
@@ -530,9 +529,6 @@ const Map<String, String> zh_CN = {
   'Please input your voucher code': '请输入优惠券码',
   'Expire date': '过期日期',
   'Developer': '开发者',
-  'Push Token': 'Push Token',
-  'The push token has been copied to your clipboard':
-  '已复制到剪贴板',
   'Environment': '环境',
   'Select your birthday': '选择日期',
   'Edit photo': '编辑图片',

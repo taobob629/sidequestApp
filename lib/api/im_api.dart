@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:sq_hub_app/utils/storage_manager.dart';
 
 import '../model/im_sig_model.dart';
 import '../model/play_detail_model.dart';
@@ -8,9 +7,7 @@ import 'wy_http.dart';
 
 class ImApi {
   static Future<ImSigModel> login() async {
-    String pushToken = StorageManager.getPushToken();
-    var response = await http.get('/peiwan/app/tim/getSig',
-        queryParameters: {"pushToken": pushToken});
+    var response = await http.get('/peiwan/app/tim/getSig');
     return ImSigModel.fromJson(response.data);
   }
 
