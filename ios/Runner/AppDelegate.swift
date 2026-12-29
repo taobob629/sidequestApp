@@ -1,8 +1,11 @@
 import UIKit
 import Flutter
+#if SQ_DUO_PREVIEW && targetEnvironment(simulator)
+import ai_barcode
+#endif
 
 @main
-@objc class AppDelegate: FlutterAppDelegate, FlutterStreamHandler {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate, FlutterStreamHandler {
 
   var eventSink: FlutterEventSink?
 
@@ -10,25 +13,38 @@ import Flutter
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-      GeneratedPluginRegistrant.register(with: self)
+      UNUserNotificationCenter.current().delegate = self
+      return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
 
-
-        guard let controller = window?.rootViewController as? FlutterViewController else {
-            return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+        #if SQ_DUO_PREVIEW && targetEnvironment(simulator)
+        // Push plugins may initialize during registration, before Dart runs.
+        if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AiBarcodePlugin") {
+            AiBarcodePlugin.register(with: registrar)
         }
+        #else
+        GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+        #endif
+        let messenger = engineBridge.applicationRegistrar.messenger()
         let eventChannel = FlutterEventChannel(
             name: "uk.co.wanyoo.wy.event.msg",
-            binaryMessenger: controller.binaryMessenger
+            binaryMessenger: messenger
         )
         eventChannel.setStreamHandler(self)
 
         let methodChannel = FlutterMethodChannel.init(
             name: "uk.co.wanyoo.wy.method",
-            binaryMessenger: controller.binaryMessenger
+            binaryMessenger: messenger
         )
 
         methodChannel.setMethodCallHandler {[weak self](flutterMethodCall, flutterResult) in
-            let param = flutterMethodCall.arguments as? Dictionary<String, String> ?? [:]
+            #if SQ_DUO_PREVIEW && targetEnvironment(simulator)
+            if flutterMethodCall.method == "duoDisplayRegions" {
+                flutterResult(self?.displayRegions())
+                return
+            }
+            #endif
             if flutterMethodCall.method == "verifyCard" {
 //                let cardNumber = param["cardNumber"]!
 //                print("cardNumber::::"+cardNumber)
@@ -124,15 +140,34 @@ import Flutter
 //                }
 
 
+            } else {
+                flutterResult(FlutterMethodNotImplemented)
             }
         }
+  }
 
-        if #available(iOS 10.0, *) {
-            UNUserNotificationCenter.current().delegate = self
-        }
-
-        return super.application(application, didFinishLaunchingWithOptions: launchOptions)
-    }
+  #if SQ_DUO_PREVIEW && targetEnvironment(simulator)
+  private func displayRegions() -> [String: Any]? {
+      guard let scene = UIApplication.shared.connectedScenes
+          .compactMap({ $0 as? UIWindowScene })
+          .first(where: { $0.activationState == .foregroundActive }),
+          let view = scene.keyWindow?.rootViewController?.view else { return nil }
+      var result: [String: Any] = [
+          "size": [view.bounds.width, view.bounds.height],
+          "delegateHasWindow": window != nil
+      ]
+      if #available(iOS 27.1, *) {
+          func frames(_ kind: UIView.ReservedRegion.Kind) -> [[CGFloat]] {
+              view.reservedRegions(kind: kind).map {
+                  [$0.frame.minX, $0.frame.minY, $0.frame.width, $0.frame.height]
+              }
+          }
+          result["divisions"] = frames(.division)
+          result["occlusions"] = frames(.occlusion)
+      }
+      return result
+  }
+  #endif
     
     func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
             self.eventSink = events
