@@ -18,7 +18,7 @@ d=$(mktemp -d) && git clone --depth 1 --single-branch -b feature/iphone-duo-vali
 ## TestFlight 真机验收顺序
 
 1. 三页样板评审后将布局接到常规入口，协调竖屏限制并验证原生折叠区处理。当前 `lib/main.dart` 仍保留竖屏限制，离线样板的 UIKit 测量通道仅编入专用模拟器构建。未签名编译通过只能证明可以构建。
-2. 首次分发前核对 App Store Connect 中最近的版本与构建号、签名、测试组、测试服务和支付沙箱。Xcode 工程与 Flutter 的版本配置存在差异，核对最终归档 Info.plist。内测使用常规业务入口，确认测试包不会使用默认生产配置后再联调。
+2. 首次分发前核对 App Store Connect 中最近的版本与构建号、签名、测试组、测试服务和支付沙箱。Runner 读取 Flutter 的构建版本，归档后核对最终 Info.plist 和 App Store Connect 记录。内测使用常规业务入口，确认测试包不会使用默认生产配置后再联调。
 3. 确认后另行签名、归档、上传并通过 TestFlight 分发。使用真实 Duo 测试冷启动、后台恢复、展开、书本与桌面姿态、旋转、分屏和合上。预订页面输入示例电话并保持键盘打开，检查输入、焦点和人数。验证会员码完整且可扫、登录和支付返回后无重复操作。
 4. 回传构建号、设备系统版本、操作顺序和脱敏录屏。在普通 iPhone 做对照回归。未覆盖的姿态单独记录，修复后用新构建复测。
 
@@ -36,7 +36,7 @@ d=$(mktemp -d) && git clone --depth 1 --single-branch -b feature/iphone-duo-vali
 | 步骤 | 已落实 | 待验收 |
 |---|---|---|
 | 01～02 | 旧版 Flutter 3.38.10 的 31 项测试通过。离线检查新安装、旧环境和 `dev137` 映射，只有指定的测试选项指向 `http://146.56.192.175:8081` | 默认及未知配置仍可能连接生产。还未用测试会员或门店联网，支付需确认沙箱 |
-| 03～04 | 固定 Flutter 3.50.4，Dart 3.14.4。保留 CocoaPods，移除 Runner 重复链接的 Stripe 23.x Swift Package。改为单场景，在隐式引擎初始化时注册插件与通道 | 先在 Mac 核对 Runner 和实际 Pods，启动、前后台、正式登录、本地通知和支付回跳留到 TestFlight 真机验证 |
+| 03～04 | 固定 Flutter 3.50.4，Dart 3.14.4。保留 CocoaPods，移除 Runner 重复链接的 Stripe 23.x Swift Package。改为单场景，在隐式引擎初始化时注册插件与通道 | Mac 首次未签名编译通过，待复验版本号；启动、前后台、登录、本地通知和支付回跳留到 TestFlight 真机验证 |
 | 05 | 离线样板同时记录 Flutter 窗口、安全区、键盘、折叠特征与 UIKit 分隔及遮挡区域。优先采用 Flutter 有效折叠区，仅在窗口尺寸匹配时采用 UIKit 贯穿窗口的分隔区 | 将真机所需的折叠处理接入常规入口后，根据 TestFlight 实测判定方向、遮挡和分屏行为。仅截屏无法证明相机或二维码识读成功 |
 | 06 | 首页、预订、会员码六种测试窗口。展开时保留底部四入口，预订限宽 520、会员卡限宽 400。仅有贯穿窗口的有效折叠区时暂用左侧或上方 | 评审内容宽度、导航和半折摆放后，再决定是否把样板根布局用于常规入口、推广到其余页面 |
 
@@ -50,6 +50,8 @@ d=$(mktemp -d) && git clone --depth 1 --single-branch -b feature/iphone-duo-vali
 
 在仓库根目录使用固定版本，执行 `flutter pub get` 和 `flutter test --no-pub --dart-define=DUO_SCREENSHOTS=true --reporter expanded`。当前 44 项通过，截图在 `build/duo-preview/`。演示图使用测试尺寸、模拟折叠区和演示码。测试覆盖预订两个入口、表单与请求次数、键盘、状态栏避让、窄屏长店名、扫码按钮和页面返回。另测了保留登录态和购物车的订阅清理、请求字段、旋转后旧尺寸与多个分隔区域。
 
-Windows 已运行 `flutter build apk --debug --target-platform android-arm64 --no-pub` 并检查产物，未安装到设备。Mac 脚本通过 Bash 语法检查及模拟流程演练，尚未用 Xcode 实际构建。
+Windows 已运行 `flutter build apk --debug --target-platform android-arm64 --no-pub` 并检查产物，未安装到设备。Mac 首次真机构建使用验证分支 `b8952b12`、Xcode 27.3 和 iPhoneOS 27.3 SDK。CocoaPods 安装用时 12.0 秒，Xcode 编译用时 170.5 秒，生成 68.6 MB 的未签名 Runner.app。已通过入口、场景、启动画面、最低版本和旧推送组件检查。
+
+首次脚本在输出版本行时出现 `unbound variable`。直接查看该产物的 Info.plist，确认最低 iOS 15.0、短版本 `2.2.01`、构建号 `2042`。修订后将 Runner 的 Debug、Profile 和 Release 版本设置统一指向 `FLUTTER_BUILD_NAME` 和 `FLUTTER_BUILD_NUMBER`，并单独检查各字段。再次运行默认命令，核对版本报告与当前 Flutter 配置 `2.2.09+2060` 一致。
 
 本分支没有归档、上传 TestFlight 或送审操作。

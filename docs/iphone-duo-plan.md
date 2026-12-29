@@ -92,7 +92,7 @@
 
 ## 6. 开工时复核的项目依据
 
-以下为 2026-12-29 本地 `3_0` 分支 `fb37a52d` 的静态检查结果。Mac 构建环境、已发布包和线上版本尚未核实。
+以下为 2026-12-29 本地 `3_0` 分支 `fb37a52d` 的静态检查结果。Mac 构建实测见[首轮验证记录](iphone-duo-validation.md)，已发布包和线上版本尚未核实。
 
 | 位置 | 对计划的影响 |
 |---|---|
@@ -101,6 +101,6 @@
 | [本地环境设置](../lib/utils/storage_manager.dart) · [服务器选择](../lib/config/app_config.dart) · [启动入口](../lib/main.dart) | 默认及未识别环境可能走生产服务。首轮使用离线样板，联网前检查 dev137 与支付沙箱 |
 | [App 根布局](../lib/app.dart) · [主导航](../lib/ui/pages/main_page.dart) · [预订弹窗](../lib/ui/pages/booking/booking_dialog.dart) | 存在全局竖屏限制和按 375 × 812 缩放的布局。预订表单已调整初始化时机，需在 Duo 真机验证旋转及折叠时的键盘和状态保持 |
 | [会员码](../lib/ui/pages/profile/qrcode/my_qr_code_page.dart) · [iOS 扫码](../plugins/scan/ios/Classes/ScanView.swift) · [支付](../lib/ui/pages/pay/controller.dart) | 码区和按钮采用不同缩放依据。扫码和支付跨越 Flutter 与原生界面，需要验证实际识读和回跳 |
-| [Xcode 工程](../ios/Runner.xcodeproj/project.pbxproj) · [Flutter 版本配置](../pubspec.yaml) | 本地 Xcode 配置为 `2.2.01 / 2042`，Flutter 为 `2.2.09 / 2060`。归档前用实际上传记录核对，不能直接据此推定线上版本 |
+| [Xcode 工程](../ios/Runner.xcodeproj/project.pbxproj) · [Flutter 版本配置](../pubspec.yaml) | 首个真机 Release 产物是 `2.2.01+2042`，已将验证分支的 Runner 版本改为跟随 Flutter 构建设置。归档前仍需核对 App Store Connect 中的最新构建号 |
 
 **二期候选，未计入一期**　门店列表与详情并排、资讯多列、商品图文左右布局、个人中心分区。等一期实测后评估收益并另外估时，延续当前徽章三列约定。
