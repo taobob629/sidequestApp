@@ -120,6 +120,23 @@ wait_for_frame() {
   fail "$label 未检测到新前台记录，请检查模拟器是否有系统提示或启动异常。"
 }
 
+# Acknowledge each capture from the foreground preview, even if its size is unchanged.
+capture() {
+  local name=$1 request="$container/tmp/duo-capture" i line
+  touch "$request"
+  for ((i=0; i<10; i++)); do
+    sleep 1
+    if [[ ! -e "$request" ]]; then
+      line=$(tail -n 1 "$metrics")
+      [[ "$line" == *" DUO pid=$pid resume="* ]] || fail "样板进程已变化，请检查启动记录。"
+      xcrun simctl io "$device" screenshot "$report/$name.png"
+      printf '%s.png\t%s\n' "$name" "$line" >> "$report/poses.txt"
+      return
+    fi
+  done
+  fail "$name 未收到前台样板的尺寸记录，已停止截图。"
+}
+
 for label in phone duo; do
   type=$phone
   if [[ "$label" == duo ]]; then type=$duo; fi
@@ -141,16 +158,17 @@ for label in phone duo; do
     wait_for_frame "$previous"
     echo "$label $round cold + foreground, pid=$pid" >> "$report/launch.txt"
   done
-  xcrun simctl io "$device" screenshot "$report/$label.png"
+  capture "$label"
   if [[ "$label" == duo ]]; then
     echo "请在模拟器切换姿态，每次停留两秒。第二个图标打开预订，第四个打开演示会员码。"
     echo "仅使用示例信息。每次回车会截取当前模拟器画面，请勿打开个人应用。"
-    for step in "外屏首页" "展开首页" "预订输入框弹出键盘" "半折叠后预订内容保留" "旋转后会员码" "系统分屏" "收回外屏"; do
+    for step in "外屏首页" "展开首页" "预订输入框弹出键盘" "书本姿态保留预订内容" "桌面姿态保留预订内容" \
+                "关闭弹窗并旋转查看会员码" "左侧系统分屏" "右侧系统分屏" "收回外屏"; do
       read -r -p "$step 完成后回车，无法操作输入 s 跳过。 " answer
       if [[ "$answer" == s ]]; then
-        echo "$step 跳过" >> "$report/launch.txt"
+        echo "$step 跳过" >> "$report/poses.txt"
       else
-        xcrun simctl io "$device" screenshot "$report/$step.png"
+        capture "$step"
       fi
     done
   fi

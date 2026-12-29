@@ -20,10 +20,17 @@ class AppViewport extends StatelessWidget {
         continue;
       }
       final gap = feature.bounds;
-      if (gap.height >= screen.height - 1 && gap.left > 0 && gap.right < screen.right) {
+      if (!gap.isFinite || gap.width < 0 || gap.height < 0) continue;
+      if (gap.top <= 1 &&
+          gap.bottom >= screen.bottom - 1 &&
+          gap.left > 0 &&
+          gap.right < screen.right) {
         return Rect.fromLTWH(0, 0, gap.left, screen.height);
       }
-      if (gap.width >= screen.width - 1 && gap.top > 0 && gap.bottom < screen.bottom) {
+      if (gap.left <= 1 &&
+          gap.right >= screen.right - 1 &&
+          gap.top > 0 &&
+          gap.bottom < screen.bottom) {
         return Rect.fromLTWH(0, 0, screen.width, gap.top);
       }
     }

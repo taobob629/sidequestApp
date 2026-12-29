@@ -34,6 +34,34 @@ void main() {
   runApp(const _Measurements(child: DuoPreview()));
 }
 
+// UIKit reports logical points. Never reuse a previous window's divisions after a resize.
+MediaQueryData withDuoRegions(MediaQueryData media, Map<String, dynamic>? native) {
+  if (native?['size'] case [num width, num height]) {
+    final divisions = native?['divisions'];
+    if (divisions is List &&
+        (width - media.size.width).abs() < 1 &&
+        (height - media.size.height).abs() < 1 &&
+        AppViewport.contentBounds(media).size == media.size) {
+      for (final frame in divisions) {
+        if (frame case [num x, num y, num w, num h]) {
+          final candidate = media.copyWith(
+            displayFeatures: [
+              ...media.displayFeatures,
+              DisplayFeature(
+                bounds: Rect.fromLTWH(x.toDouble(), y.toDouble(), w.toDouble(), h.toDouble()),
+                type: DisplayFeatureType.fold,
+                state: DisplayFeatureState.postureHalfOpened,
+              ),
+            ],
+          );
+          if (AppViewport.contentBounds(candidate).size != media.size) return candidate;
+        }
+      }
+    }
+  }
+  return media;
+}
+
 class _Measurements extends StatefulWidget {
   const _Measurements({required this.child});
   final Widget child;
@@ -44,8 +72,7 @@ class _Measurements extends StatefulWidget {
 class _MeasurementsState extends State<_Measurements> with WidgetsBindingObserver {
   static const _channel = MethodChannel('uk.co.wanyoo.wy.method');
   Timer? _timer;
-  Rect? _division;
-  Size? _nativeSize;
+  Map<String, dynamic>? _regions;
   String? _last;
   int _resumes = 0;
 
@@ -72,26 +99,16 @@ class _MeasurementsState extends State<_Measurements> with WidgetsBindingObserve
     final line =
         'DUO pid=$pid resume=$_resumes window=${media.size} safe=${media.padding} keyboard=${media.viewInsets} '
         'flutter=${media.displayFeatures} native=$native';
-    if (_last == line) return;
+    final request = File('${Directory.systemTemp.path}/duo-capture');
+    final capturing = request.existsSync();
+    if (_last == line && !capturing) return;
     _last = line;
     debugPrint(line);
     File(
       '${Directory.systemTemp.path}/duo-metrics.txt',
     ).writeAsStringSync('${DateTime.now().toIso8601String()} $line\n', mode: FileMode.append);
-    final size = (native['size'] as List).cast<num>();
-    final frames = native['divisions'] as List?;
-    final frame = frames == null || frames.isEmpty ? null : (frames.first as List).cast<num>();
-    setState(() {
-      _nativeSize = Size(size.first.toDouble(), size.last.toDouble());
-      _division = frame == null
-          ? null
-          : Rect.fromLTWH(
-              frame[0].toDouble(),
-              frame[1].toDouble(),
-              frame[2].toDouble(),
-              frame[3].toDouble(),
-            );
-    });
+    if (capturing) request.deleteSync();
+    setState(() => _regions = native);
   }
 
   @override
@@ -103,28 +120,7 @@ class _MeasurementsState extends State<_Measurements> with WidgetsBindingObserve
 
   @override
   Widget build(BuildContext context) {
-    final data = MediaQuery.of(context);
-    final gap = _division;
-    final useNative =
-        gap != null &&
-        (_nativeSize!.width - data.size.width).abs() < 1 &&
-        (_nativeSize!.height - data.size.height).abs() < 1 &&
-        AppViewport.contentBounds(data).size == data.size;
-    return MediaQuery(
-      data: useNative
-          ? data.copyWith(
-              displayFeatures: [
-                ...data.displayFeatures,
-                DisplayFeature(
-                  bounds: gap,
-                  type: DisplayFeatureType.fold,
-                  state: DisplayFeatureState.postureHalfOpened,
-                ),
-              ],
-            )
-          : data,
-      child: widget.child,
-    );
+    return MediaQuery(data: withDuoRegions(MediaQuery.of(context), _regions), child: widget.child);
   }
 }
 

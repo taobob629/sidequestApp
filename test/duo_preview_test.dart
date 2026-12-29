@@ -10,6 +10,7 @@ import 'package:get/get.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sq_hub_app/common/colorful_button.dart';
 import 'package:sq_hub_app/config/app_config.dart';
 import 'package:sq_hub_app/image_utils.dart';
 import 'package:sq_hub_app/main.dart' as app;
@@ -100,6 +101,17 @@ Future<void> _start(WidgetTester tester) async {
     }
   });
   await tester.pumpAndSettle();
+}
+
+Future<SampleBookingState> _openBooking(WidgetTester tester, bool chooseStore) async {
+  await _start(tester);
+  if (chooseStore) {
+    await tester.tap(find.byType(TabButton).at(1));
+  } else {
+    Get.bottomSheet(const SampleBooking(chooseStore: false), isScrollControlled: true);
+  }
+  await tester.pumpAndSettle();
+  return tester.state<SampleBookingState>(find.byType(SampleBooking));
 }
 
 void main() {
@@ -206,14 +218,7 @@ void main() {
 
   for (final chooseStore in [true, false]) {
     testWidgets('booking retains edits, loads once, store picker=$chooseStore', (tester) async {
-      await _start(tester);
-      if (chooseStore) {
-        await tester.tap(find.byType(TabButton).at(1));
-      } else {
-        Get.bottomSheet(const SampleBooking(chooseStore: false), isScrollControlled: true);
-      }
-      await tester.pumpAndSettle();
-      final state = tester.state<SampleBookingState>(find.byType(SampleBooking));
+      final state = await _openBooking(tester, chooseStore);
       final date = state.time.value;
       await tester.enterText(find.byType(TextField), '07700 900456');
       tester.testTextInput.hide();
@@ -229,15 +234,44 @@ void main() {
         expect(state.storeLoads, chooseStore ? 1 : 0);
         if (chooseStore) await _capture(tester, 'booking-$pose');
       }
-      tester.view.viewInsets = const FakeViewPadding(bottom: 290);
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Book Now'));
-      await tester.pumpAndSettle();
-      expect(tester.getBottomLeft(find.text('Book Now')).dy, lessThanOrEqualTo(554));
-      expect(state.contactLoads, 1);
-      expect(tester.takeException(), isNull);
       Get.back();
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('booking stays editable while folding with keyboard, store picker=$chooseStore', (
+      tester,
+    ) async {
+      final state = await _openBooking(tester, chooseStore);
+      await tester.tap(find.text('Players'));
+      await tester.pumpAndSettle();
+      final phone = find.byType(TextField);
+      final submit = find.byType(ColorfulButton);
+      await tester.enterText(phone, '07700 900456');
+      state.telephoneCtr.selection = const TextSelection.collapsed(offset: 6);
+      final edit = state.telephoneCtr.value;
+      const route = ['phone', 'outer', 'inner', 'book', 'table', 'split', 'inner', 'outer'];
+      for (final pose in route) {
+        final keyboard = pose == 'table' ? 520.0 : 290.0;
+        tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+        await _resize(tester, pose);
+        expect(tester.state<SampleBookingState>(find.byType(SampleBooking)), same(state));
+        expect(tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus, isTrue);
+        expect(state.telephoneCtr.value, edit, reason: pose);
+        expect(state.players.value, 1);
+        expect(state.contactLoads, 1);
+        expect(state.storeLoads, chooseStore ? 1 : 0);
+        await tester.ensureVisible(submit);
+        await tester.pumpAndSettle();
+        expect(submit.hitTestable(), findsOneWidget, reason: pose);
+        expect(tester.getBottomLeft(submit).dy, lessThanOrEqualTo(_sizes[pose]!.height - keyboard));
+      }
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(find.text('Offline • No order submitted'), findsOneWidget);
+      await tester.ensureVisible(find.text('Cancel'));
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SampleBooking), findsNothing);
     });
   }
 }
