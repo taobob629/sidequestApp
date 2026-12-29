@@ -1,8 +1,13 @@
 #!/bin/bash
-# Run from a fresh, disposable checkout. No signing or physical device required.
+# Default: compile the device Release without signing, installing or uploading.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 fail() { echo "SideQuest: $*" >&2; exit 1; }
+platform=iphoneos
+if (( $# > 0 )); then
+  [[ $# == 1 && "$1" == --simulator ]] || fail "用法：bash tool/verify_duo.sh [--simulator]"
+  platform=iphonesimulator
+fi
 [[ "$(uname)" == Darwin ]] || fail "需要 macOS 和 Xcode 27.1+。"
 for command in git xcodebuild xcrun pod python3; do
   command -v "$command" >/dev/null || fail "请先安装 $command。"
@@ -21,11 +26,13 @@ cleanup() {
   fi
 }
 trap cleanup EXIT
-python3 -u tool/duo_xcode.py "$scratch/selection" | tee "$report/preflight.txt"
+python3 -u tool/duo_xcode.py "$scratch/selection" "$platform" | tee "$report/preflight.txt"
 {
   IFS= read -r DEVELOPER_DIR
-  IFS= read -r simulator
-  read -r runtime phone duo
+  if [[ "$platform" == iphonesimulator ]]; then
+    IFS= read -r simulator
+    read -r runtime phone duo
+  fi
 } < "$scratch/selection"
 export DEVELOPER_DIR
 
@@ -46,7 +53,8 @@ fi
   xcodebuild -version
   echo "CocoaPods $(pod --version)"
   echo "Flutter $version ($revision)"
-  echo "$runtime $phone $duo"
+  echo "$platform"
+  if [[ "$platform" == iphonesimulator ]]; then echo "$runtime $phone $duo"; fi
 } | tee "$report/versions.txt"
 
 flutter precache --ios
@@ -58,26 +66,46 @@ case "${PUB_HOSTED_URL:-https://pub.dev}" in
   *) fail "仅支持 pub.dev 或 pub.flutter-io.cn，请核对 PUB_HOSTED_URL。" ;;
 esac
 flutter pub get --enforce-lockfile
-app=build/ios/iphonesimulator/Runner.app
+app="build/ios/$platform/Runner.app"
 check_push_removed() {
   [[ -s ios/Podfile.lock && -d "$app" ]] || fail "未找到 Pods 锁文件或 Runner.app，无法核对依赖。"
   if grep -qi 'onesignal' ios/Podfile.lock || [[ -n "$(find "$app" -iname '*onesignal*' -print -quit)" ]]; then
-    fail "检测到旧推送组件残留，停止安装。"
+    fail "检测到旧推送组件残留，验证失败。"
   fi
 }
-# Compile the regular plugin registry as well. Only install the offline build.
-flutter build ios --simulator --debug --no-pub --target lib/main.dart
-check_push_removed
-echo "Runner (normal Debug entry) compiled only" >> "$report/versions.txt"
-cp ios/Flutter/Debug.xcconfig "$scratch/Debug.xcconfig"
-printf '\nSWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) SQ_DUO_PREVIEW\n' >> ios/Flutter/Debug.xcconfig
-flutter build ios --simulator --debug --no-pub --target tool/duo_preview.dart
+if [[ "$platform" == iphoneos ]]; then
+  echo "仅编译未签名的 iOS 真机包，不安装、不上传。若 Xcode 提示缺少 iOS 平台，请在 Settings → Components 补装。"
+  flutter build ios --release --no-codesign --no-pub --target lib/main.dart
+else
+  # Compile the regular plugin registry as well. Only install the offline build.
+  flutter build ios --simulator --debug --no-pub --target lib/main.dart
+  check_push_removed
+  echo "Runner (normal Debug entry) compiled only" >> "$report/versions.txt"
+  cp ios/Flutter/Debug.xcconfig "$scratch/Debug.xcconfig"
+  printf '\nSWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) SQ_DUO_PREVIEW\n' >> ios/Flutter/Debug.xcconfig
+  flutter build ios --simulator --debug --no-pub --target tool/duo_preview.dart
+fi
 check_push_removed
 plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Info.plist"; }
 bundle=$(plist CFBundleIdentifier)
 [[ "$(plist MinimumOSVersion)" == 15.0 ]] || fail "Runner 最低 iOS 版本与 15.0 不一致。"
 [[ -n "$(find "$app" -name LaunchScreen.storyboardc -print -quit)" ]] || fail "启动画面缺失。"
 [[ "$(plist UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneDelegateClassName)" == FlutterSceneDelegate ]] || fail "场景代理配置不匹配。"
+echo "Runner minimum iOS $(plist MinimumOSVersion), scene + launch screen present, legacy push components absent" >> "$report/versions.txt"
+grep -E '^  - (Stripe |StripePaymentSheet |PhoneNumberKit |ai_barcode |local_notifications_for_us )' ios/Podfile.lock >> "$report/versions.txt" || true
+if [[ "$platform" == iphoneos ]]; then
+  [[ "$(plist DTPlatformName)" == iphoneos ]] || fail "构建产物不是真机包。"
+  grep -Eq '^FLUTTER_TARGET=(.*/)?lib/main\.dart$' ios/Flutter/Generated.xcconfig || fail "真机包入口不匹配。"
+  built="$(plist CFBundleShortVersionString)+$(plist CFBundleVersion)"
+  declared=$(awk '/^version:/ {print $2; exit}' pubspec.yaml)
+  echo "Runner $bundle $built，Flutter $declared" | tee -a "$report/versions.txt"
+  if [[ "$built" != "$declared" ]]; then
+    echo "版本号不同，请在签名归档前核对 App Store Connect 记录。" | tee -a "$report/versions.txt"
+  fi
+  ditto -c -k --keepParent "$report" "$report.zip"
+  echo "真机 Release 编译检查通过。未签名、未上传。请回传报告 $report.zip"
+  exit 0
+fi
 grep -Eq '^FLUTTER_TARGET=(.*/)?tool/duo_preview\.dart$' ios/Flutter/Generated.xcconfig || fail "不是离线入口，停止安装。"
 LC_ALL=C grep -aFq 'SIDEQUEST-OFFLINE-DEMO' "$app/Frameworks/App.framework/flutter_assets/kernel_blob.bin" ||
   fail "Dart 构建产物中缺少离线样板标记，停止安装。"
@@ -86,8 +114,6 @@ if ! LC_ALL=C grep -aq 'duoDisplayRegions' "$app/Runner" &&
    ! LC_ALL=C grep -aq 'duoDisplayRegions' "$app/Runner.debug.dylib"; then
   fail "未找到离线原生通道，停止安装。"
 fi
-echo "Runner minimum iOS $(plist MinimumOSVersion), scene + launch screen present, legacy push components absent" >> "$report/versions.txt"
-grep -E '^  - (Stripe |StripePaymentSheet |PhoneNumberKit |ai_barcode |local_notifications_for_us )' ios/Podfile.lock >> "$report/versions.txt" || true
 
 # Require a fresh measurement from the Flutter view and a foreground UIKit scene.
 wait_for_frame() {

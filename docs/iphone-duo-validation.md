@@ -1,18 +1,31 @@
 # iPhone Duo 首轮验证
 
-对应[实施计划](iphone-duo-plan.md)的 01～05 和 06 样板。回滚基线为 `pre-iphone-duo-20261229`（`71caf78c`），验证分支为 `feature/iphone-duo-validation`。保留常规入口的 Flutter 竖屏设置，先在样板验证旋转和折叠。
+对应[实施计划](iphone-duo-plan.md)的 01～05 和 06 样板。回滚基线为 `pre-iphone-duo-20261229`（`71caf78c`），验证分支为 `feature/iphone-duo-validation`。当前先做离线布局测试和 Mac 真机目标编译，折叠及运行表现通过 TestFlight 在真实 iPhone Duo 上验收。
 
-## 在 Mac 上运行
+## 在 Mac 上检查真机 Release 构建
 
-准备好仓库读取权限、Xcode 27.1+、iOS 27.1+ 的 iPhone Duo 和普通 iPhone 模拟器运行时、CocoaPods、Git、Python 3。先打开过 Xcode 并完成首次安装。请在终端执行以下一行。
+准备好仓库读取权限、Xcode 27.1+ 与对应的 iOS 平台支持、CocoaPods、Git、Python 3。先打开 Xcode 并完成首次安装。无需连接 iPhone、启动模拟器或提供签名证书。请在终端执行以下一行。
 
 ```bash
 d=$(mktemp -d) && git clone --depth 1 --single-branch -b feature/iphone-duo-validation https://github.com/taobob629/sidequestApp.git "$d/app" && bash "$d/app/tool/verify_duo.sh"
 ```
 
 - 脚本先检查当前 Xcode，再检查 `/Applications` 和 `~/Applications` 中的 `Xcode*.app`。找到兼容版本后仅为本次进程设置 `DEVELOPER_DIR`，不修改全局设置。桌面报告中的 `preflight.txt` 记录版本和检查结果。
-- 若模拟器 SDK 低于 27.1，请在 [Mac App Store](https://apps.apple.com/app/xcode/id497799835) 更新完整 Xcode，首次打开后完成安装。系统更新中的 Command Line Tools 不含所需的 iOS SDK。若 SDK 已符合要求但缺少运行时，请在 Xcode → Settings → Components 安装 iOS 27.1 或更高版本的模拟器，再运行上面的命令。[Xcode 系统要求](https://developer.apple.com/xcode/system-requirements) · [安装组件](https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components)
+- 脚本检查 `iphoneos` SDK，不要求列出模拟器、创建虚拟设备或打开 Device Hub。若 Xcode 提示缺少 iOS 平台支持，在 Any iOS Device 旁点击 Get，或通过 Settings → Components 补装。Xcode 显示的 iOS 组件可包含平台支持和模拟器运行时，下载大小以实际提示为准。[Apple 平台支持说明](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices)
 - 验证在临时目录进行，首次下载 Flutter、Dart 依赖和 Pods 需要联网。若现有 Flutter 不匹配，脚本会将 3.50.4 放入 `~/Library/Caches/SideQuest`，不切换其他项目的 SDK。
+- 使用 `lib/main.dart` 执行 `flutter build ios --release --no-codesign --no-pub --target lib/main.dart`，检查真机平台、入口、启动画面、单场景配置、最低 iOS 版本、旧推送组件残留和版本号。仅生成本地未签名的 Runner.app，不启动业务、不连接测试机、不上传。成功后请回传桌面的 `SideQuest-Duo-*.zip`，仅含环境与构建记录。如失败，回传终端末尾的错误并隐去账号、路径和密钥。
+
+## TestFlight 真机验收顺序
+
+1. 三页样板评审后将布局接到常规入口，协调竖屏限制并验证原生折叠区处理。当前 `lib/main.dart` 仍保留竖屏限制，离线样板的 UIKit 测量通道仅编入专用模拟器构建。未签名编译通过只能证明可以构建。
+2. 首次分发前核对 App Store Connect 中最近的版本与构建号、签名、测试组、测试服务和支付沙箱。Xcode 工程与 Flutter 的版本配置存在差异，核对最终归档 Info.plist。内测使用常规业务入口，确认测试包不会使用默认生产配置后再联调。
+3. 确认后另行签名、归档、上传并通过 TestFlight 分发。使用真实 Duo 测试冷启动、后台恢复、展开、书本与桌面姿态、旋转、分屏和合上。预订页面输入示例电话并保持键盘打开，检查输入、焦点和人数。验证会员码完整且可扫、登录和支付返回后无重复操作。
+4. 回传构建号、设备系统版本、操作顺序和脱敏录屏。在普通 iPhone 做对照回归。未覆盖的姿态单独记录，修复后用新构建复测。
+
+## 可选离线排查
+
+仅当需要定位模拟器专属问题时，在干净副本中使用 `bash tool/verify_duo.sh --simulator`。该模式仍需 iOS 27.1+ 模拟器运行时和可用机型，不影响上面的默认流程。
+
 - 先编译常规 Debug 入口但不启动，再构建并安装离线样板。脚本核对入口、原生通道、UIScene、最低系统版本、启动画面，并检查两次构建的 Pods 与 App 中都没有旧推送组件。安装前还会核对打包后的 Dart 离线标记。请使用脚本启动样板，直接运行 Dart 文件无法启用原生插件白名单。
 - 每种机型使用新建模拟器，冷启动与后台恢复各三轮。每轮核对进程号和恢复计数。若出现系统权限弹窗，先处理提示。脚本仅删除自己创建的临时模拟器。
 - 按终端提示在 Device Hub 或 Simulator 中切换姿态，若窗口未自动切换，选择脚本新建的 `SideQuest duo` 设备。每次停留两秒，再回车截图。第二个图标打开预订，修改示例电话后分别切到书本和桌面姿态，检查内容保留。关闭弹窗，第四个图标打开会员码。手动切换横竖屏、左右系统分屏、外屏。无法完成的步骤输入 `s` 后回车。
@@ -23,8 +36,8 @@ d=$(mktemp -d) && git clone --depth 1 --single-branch -b feature/iphone-duo-vali
 | 步骤 | 已落实 | 待验收 |
 |---|---|---|
 | 01～02 | 旧版 Flutter 3.38.10 的 31 项测试通过。离线检查新安装、旧环境和 `dev137` 映射，只有指定的测试选项指向 `http://146.56.192.175:8081` | 默认及未知配置仍可能连接生产。还未用测试会员或门店联网，支付需确认沙箱 |
-| 03～04 | 固定 Flutter 3.50.4，Dart 3.14.4。保留 CocoaPods，移除 Runner 重复链接的 Stripe 23.x Swift Package。改为单场景，在隐式引擎初始化时注册插件与通道 | Mac 上编译 Runner，核对启动、前后台和实际 Pods。离线模拟器仅注册二维码插件，正式登录、本地通知和支付回跳另测 |
-| 05 | 离线样板同时记录 Flutter 窗口、安全区、键盘、折叠特征与 UIKit 分隔及遮挡区域。优先采用 Flutter 有效折叠区，仅在窗口尺寸匹配时采用 UIKit 贯穿窗口的分隔区 | 根据回传数据判定实际折叠信号、方向、遮挡和分屏行为。仅截屏无法证明相机或二维码识读成功 |
+| 03～04 | 固定 Flutter 3.50.4，Dart 3.14.4。保留 CocoaPods，移除 Runner 重复链接的 Stripe 23.x Swift Package。改为单场景，在隐式引擎初始化时注册插件与通道 | 先在 Mac 核对 Runner 和实际 Pods，启动、前后台、正式登录、本地通知和支付回跳留到 TestFlight 真机验证 |
+| 05 | 离线样板同时记录 Flutter 窗口、安全区、键盘、折叠特征与 UIKit 分隔及遮挡区域。优先采用 Flutter 有效折叠区，仅在窗口尺寸匹配时采用 UIKit 贯穿窗口的分隔区 | 将真机所需的折叠处理接入常规入口后，根据 TestFlight 实测判定方向、遮挡和分屏行为。仅截屏无法证明相机或二维码识读成功 |
 | 06 | 首页、预订、会员码六种测试窗口。展开时保留底部四入口，预订限宽 520、会员卡限宽 400。仅有贯穿窗口的有效折叠区时暂用左侧或上方 | 评审内容宽度、导航和半折摆放后，再决定是否把样板根布局用于常规入口、推广到其余页面 |
 
 ## 推送调整
@@ -33,7 +46,7 @@ d=$(mktemp -d) && git clone --depth 1 --single-branch -b feature/iphone-duo-vali
 
 ## 本地复测
 
-在仓库根目录执行 `python3 -B tool/test_duo_xcode.py` 可离线复测旧 SDK、多版本选择、缺少运行时和缺少机型的诊断。
+在仓库根目录执行 `python3 -B tool/test_duo_xcode.py` 可离线复测真机路径不依赖模拟器、旧 SDK、多版本选择和可选模拟器的诊断。
 
 在仓库根目录使用固定版本，执行 `flutter pub get` 和 `flutter test --no-pub --dart-define=DUO_SCREENSHOTS=true --reporter expanded`。当前 44 项通过，截图在 `build/duo-preview/`。演示图使用测试尺寸、模拟折叠区和演示码。测试覆盖预订两个入口、表单与请求次数、键盘、状态栏避让、窄屏长店名、扫码按钮和页面返回。另测了保留登录态和购物车的订阅清理、请求字段、旋转后旧尺寸与多个分隔区域。
 

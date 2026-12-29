@@ -19,6 +19,17 @@ def inventory(version):
 
 
 class DuoXcodeTest(unittest.TestCase):
+    def test_default_checks_only_device_sdk_without_runtime_or_device_hub(self):
+        with TemporaryDirectory() as root:
+            dev = Path(root) / "Xcode.app/Contents/Developer"
+            (dev / "usr/bin").mkdir(parents=True)
+            (dev / "usr/bin/xcodebuild").touch()
+            with patch("subprocess.check_output", side_effect=["Xcode 27.3", "27.3"]) as run:
+                with redirect_stdout(io.StringIO()):
+                    self.assertEqual(select_xcode([dev]), (dev, None, ()))
+            self.assertEqual(run.call_args.args[0], ("xcrun", "--sdk", "iphoneos", "--show-sdk-version"))
+            self.assertEqual(run.call_count, 2)
+
     def test_old_default_and_side_by_side_install(self):
         with TemporaryDirectory() as root:
             old, new = [Path(root) / name / "Contents/Developer"
@@ -43,7 +54,8 @@ class DuoXcodeTest(unittest.TestCase):
             with patch("subprocess.check_output", output), redirect_stdout(log):
                 with self.assertRaises(SystemExit):
                     select_xcode([old])
-                self.assertEqual(select_xcode([old, new]), (new, hub, ("test.iOS-27.3", "phone", "duo")))
+                self.assertEqual(select_xcode([old, new], "iphonesimulator"),
+                                 (new, hub, ("test.iOS-27.3", "phone", "duo")))
             self.assertIn("Xcode 26.3，iOS 模拟器 SDK 26.2", log.getvalue())
             self.assertEqual(os.environ.get("DEVELOPER_DIR"), original)
 

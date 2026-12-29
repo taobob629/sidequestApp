@@ -42,7 +42,10 @@ def candidates():
         yield from sorted(folder.glob("Xcode*.app/Contents/Developer"), reverse=True)
 
 
-def select_xcode(paths):
+def select_xcode(paths, sdk_name="iphoneos"):
+    if sdk_name not in ("iphoneos", "iphonesimulator"):
+        raise ValueError("Unsupported iOS SDK")
+    target = "真机" if sdk_name == "iphoneos" else "模拟器"
     for dev in dict.fromkeys(paths):
         if not (dev / "usr/bin/xcodebuild").is_file():
             continue
@@ -54,11 +57,14 @@ def select_xcode(paths):
         print(f"检查 {dev.parent.parent.name}", flush=True)
         try:
             name = run("xcodebuild", "-version").partition("\n")[0]
-            sdk = run("xcrun", "--sdk", "iphonesimulator", "--show-sdk-version")
-            print(f"{name}，iOS 模拟器 SDK {sdk}")
+            sdk = run("xcrun", "--sdk", sdk_name, "--show-sdk-version")
+            print(f"{name}，iOS {target} SDK {sdk}")
             if version(sdk) < (27, 1):
                 print("需要完整 Xcode 27.1 或更高版本。仅更新 Command Line Tools 无法升级 iOS SDK。")
                 continue
+            if sdk_name == "iphoneos":
+                print(f"本次用 {name} 编译真机 Release，跳过模拟器检查。")
+                return dev, None, ()
             devices = device_pair(json.loads(run("xcrun", "simctl", "list", "-j")))
             simulator = dev.parent / "Applications/DeviceHub.app"
             if not simulator.is_dir():
@@ -68,14 +74,16 @@ def select_xcode(paths):
             print(f"本次使用 {name}，运行时 {devices[0]}，不修改系统默认设置。")
             return dev, simulator, devices
         except subprocess.CalledProcessError:
-            print("无法读取开发工具或模拟器，请先打开此 Xcode 完成首次安装并检查上方错误。")
+            print("请打开此 Xcode 完成首次安装并核对 iOS 平台支持。")
         except ValueError as error:
             print(error)
-    raise SystemExit("未找到可用的 Duo 环境。请检查完整 Xcode 27.1+ 和 iOS 27.1+ 模拟器，安装后重新运行。")
+    raise SystemExit(f"未找到可用的 iOS {target}构建环境。请检查完整 Xcode 27.1+ 和 iOS 平台支持。")
 
 
 if __name__ == "__main__":
     print("macOS", subprocess.check_output(["sw_vers", "-productVersion"], text=True).strip())
-    dev, simulator, devices = select_xcode(candidates())
+    dev, simulator, devices = select_xcode(candidates(), sys.argv[2])
     with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as selection:
-        print(dev, simulator, " ".join(devices), sep="\n", file=selection)
+        print(dev, file=selection)
+        if simulator:
+            print(simulator, " ".join(devices), sep="\n", file=selection)
