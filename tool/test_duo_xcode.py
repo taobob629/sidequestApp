@@ -19,6 +19,11 @@ def inventory(version):
 
 
 class DuoXcodeTest(unittest.TestCase):
+    def test_shell_delimits_variables_next_to_non_ascii_punctuation(self):
+        # macOS Bash 3.2 may include a UTF-8 byte in an unbraced variable name.
+        script = Path(__file__).with_name("verify_duo.sh").read_text(encoding="utf-8")
+        self.assertNotRegex(script, r"\$[A-Za-z_][A-Za-z_0-9]*[^\x00-\x7f]")
+
     def test_default_checks_only_device_sdk_without_runtime_or_device_hub(self):
         with TemporaryDirectory() as root:
             dev = Path(root) / "Xcode.app/Contents/Developer"

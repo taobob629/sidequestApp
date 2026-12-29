@@ -10,7 +10,7 @@ if (( $# > 0 )); then
 fi
 [[ "$(uname)" == Darwin ]] || fail "需要 macOS 和 Xcode 27.1+。"
 for command in git xcodebuild xcrun pod python3; do
-  command -v "$command" >/dev/null || fail "请先安装 $command。"
+  command -v "$command" >/dev/null || fail "请先安装 ${command}。"
 done
 
 report=$(mktemp -d "$HOME/Desktop/SideQuest-Duo-XXXXXX")
@@ -96,14 +96,23 @@ grep -E '^  - (Stripe |StripePaymentSheet |PhoneNumberKit |ai_barcode |local_not
 if [[ "$platform" == iphoneos ]]; then
   [[ "$(plist DTPlatformName)" == iphoneos ]] || fail "构建产物不是真机包。"
   grep -Eq '^FLUTTER_TARGET=(.*/)?lib/main\.dart$' ios/Flutter/Generated.xcconfig || fail "真机包入口不匹配。"
-  built="$(plist CFBundleShortVersionString)+$(plist CFBundleVersion)"
+  short_version=$(plist CFBundleShortVersionString) || fail "无法读取 Runner 版本号。"
+  build_number=$(plist CFBundleVersion) || fail "无法读取 Runner 构建号。"
   declared=$(awk '/^version:/ {print $2; exit}' pubspec.yaml)
-  echo "Runner $bundle $built，Flutter $declared" | tee -a "$report/versions.txt"
+  [[ -n "$bundle" && -n "$short_version" && -n "$build_number" && -n "$declared" ]] ||
+    fail "Runner 标识、版本号、构建号或 Flutter 版本为空。"
+  built="${short_version}+${build_number}"
+  # Expand in the parent shell so a formatting error cannot be masked by tee on macOS.
+  version_line="Runner ${bundle} ${built}，Flutter ${declared}"
+  printf '%s\n' "$version_line" >> "$report/versions.txt"
+  printf '%s\n' "$version_line"
+  result="真机 Release 编译检查通过。"
   if [[ "$built" != "$declared" ]]; then
-    echo "版本号不同，请在签名归档前核对 App Store Connect 记录。" | tee -a "$report/versions.txt"
+    result="真机 Release 编译成功，版本号不同，请在签名归档前核对。"
+    printf '%s\n' "$result" >> "$report/versions.txt"
   fi
   ditto -c -k --keepParent "$report" "$report.zip"
-  echo "真机 Release 编译检查通过。未签名、未上传。请回传报告 $report.zip"
+  echo "${result}未签名、未上传。请回传报告 $report.zip"
   exit 0
 fi
 grep -Eq '^FLUTTER_TARGET=(.*/)?tool/duo_preview\.dart$' ios/Flutter/Generated.xcconfig || fail "不是离线入口，停止安装。"
