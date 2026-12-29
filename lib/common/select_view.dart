@@ -22,7 +22,7 @@ class SelectView extends StatelessWidget {
     this.onTap,
   });
 
-  var textColor = Color(0xFFC5C3C6);
+  final textColor = const Color(0xFFC5C3C6);
 
   @override
   Widget build(BuildContext context) {
@@ -57,25 +57,17 @@ class SelectView extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    value == null || value!.isEmpty
-                        ? Text(
-                            tips,
-                            maxLines: 1,
-                            textAlign: TextAlign.start,
-                            style: TextStyle(
-                                color: textColor,
-                                fontFamily: FONT_LIGHT,
-                                fontSize: 14.sp),
-                          )
-                        : Text(
-                            value!,
-                            maxLines: 1,
-                            textAlign: TextAlign.start,
-                            style: TextStyle(
-                                color: textColor,
-                                fontFamily: FONT_LIGHT,
-                                fontSize: 14.sp),
-                          ),
+                    Expanded(
+                      child: Text(
+                        value == null || value!.isEmpty ? tips : value!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            color: textColor,
+                            fontFamily: FONT_LIGHT,
+                            fontSize: 14.sp),
+                      ),
+                    ),
                     Icon(
                       Icons.arrow_forward_ios_rounded,
                       color: textColor,

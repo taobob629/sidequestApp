@@ -22,7 +22,21 @@ import '../profile/balance/balance_page.dart';
 import 'booking_detail_page.dart';
 import 'booking_page.dart';
 
-class BookingDialog extends StatelessWidget {
+class BookingDialog extends StatefulWidget {
+  const BookingDialog(this.isOldBooking, this.id, this.telephone, {super.key});
+
+  final bool isOldBooking;
+  final int id;
+  final String telephone;
+
+  @override
+  BookingDialogState createState() => BookingDialogState();
+}
+
+class BookingDialogState extends State<BookingDialog> {
+  bool get isOldBooking => widget.isOldBooking;
+  int get id => widget.id;
+
   var ifSelectDuration = false.obs;
   var ifSelectHowLong = false.obs;
   var ifSelectRoom = false.obs;
@@ -48,17 +62,24 @@ class BookingDialog extends StatelessWidget {
 
   late TextEditingController telephoneCtr;
 
-  int id;
-  String telephone;
+  final storeContact = ''.obs;
 
-  // true：新的预定入口，false：原来的预定入口
-  bool isOldBooking = true;
+  @override
+  void initState() {
+    super.initState();
+    telephoneCtr = TextEditingController(text: widget.telephone);
+    tomorrow = DateTime(tomorrow.year, tomorrow.month, tomorrow.day + 1);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      requestData();
+      if (isOldBooking) requestStoresData();
+    });
+  }
 
-  // 店铺描述
-  var storeContact = "".obs;
-
-  BookingDialog(this.isOldBooking, this.id, this.telephone) {
-    requestData();
+  @override
+  void dispose() {
+    telephoneCtr.dispose();
+    super.dispose();
   }
 
   void requestData() async {
@@ -72,26 +93,12 @@ class BookingDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    ifSelectDuration.value = false;
-    ifSelectHowLong.value = false;
-    ifSelectRoom.value = false;
-    players.value = -1;
-    telephoneCtr = TextEditingController(text: telephone);
-
-    DateTime start = DateTime.parse("1970-01-01 00:00:00");
-    tomorrow = tomorrow
-        .add(Duration(days: 1))
-        .add(Duration(hours: (start.hour - tomorrow.hour)))
-        .add(Duration(minutes: 0 - tomorrow.minute));
-
-    double? height;
-    if (isOldBooking) {
-      height = 1.sh;
-      requestStoresData();
-    }
-
-    return Obx(() => Container(
-          height: height,
+    return Align(
+      alignment: Alignment.bottomCenter,
+      heightFactor: 1,
+      child: Obx(() => Container(
+          constraints: const BoxConstraints(maxWidth: 520),
+          height: isOldBooking ? MediaQuery.sizeOf(context).height : null,
           decoration: BoxDecoration(
             color: Color(0xff1B1A1E),
             borderRadius: BorderRadius.only(
@@ -99,8 +106,10 @@ class BookingDialog extends StatelessWidget {
               topRight: Radius.circular(15.r),
             ),
           ),
-          padding:
-              EdgeInsets.fromLTRB(15.w, ScreenUtil().statusBarHeight, 15.w, 0),
+          padding: EdgeInsets.fromLTRB(
+            15.w, ScreenUtil().statusBarHeight + 14,
+            15.w, MediaQuery.paddingOf(context).bottom + 12,
+          ),
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -109,7 +118,7 @@ class BookingDialog extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
+                    Expanded(child: Text(
                       'Reservation information'.tr,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -119,7 +128,7 @@ class BookingDialog extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
                       ),
-                    ),
+                    )),
                     GestureDetector(
                       behavior: HitTestBehavior.translucent,
                       onTap: () => Get.back(),
@@ -190,11 +199,11 @@ class BookingDialog extends StatelessWidget {
                     "Book Now".tr,
                     style: TextStyle(
                       color: Colors.white,
-                      fontFamily: "DIN",
+                      fontFamily: FONT_MEDIUM,
                       fontSize: 18.sp,
                     ),
                   ),
-                  height: 40.h,
+                  height: 40.h.clamp(44.0, double.infinity),
                   borderRadius: 20.r,
                   onTap: booking,
                 ),
@@ -220,11 +229,12 @@ class BookingDialog extends StatelessWidget {
               ],
             ),
           ),
-        ));
+        )),
+    );
   }
 
   Widget _telephoneWidget() => Container(
-        width: Get.width,
+        width: double.infinity,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
