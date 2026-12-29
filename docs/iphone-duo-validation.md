@@ -52,6 +52,8 @@ d=$(mktemp -d) && git clone --depth 1 --single-branch -b feature/iphone-duo-vali
 
 Windows 已运行 `flutter build apk --debug --target-platform android-arm64 --no-pub` 并检查产物，未安装到设备。Mac 首次真机构建使用验证分支 `b8952b12`、Xcode 27.3 和 iPhoneOS 27.3 SDK。CocoaPods 安装用时 12.0 秒，Xcode 编译用时 170.5 秒，生成 68.6 MB 的未签名 Runner.app。已通过入口、场景、启动画面、最低版本和旧推送组件检查。
 
+首轮 Mac 报告 `versions.txt` 记录 Xcode 构建号 `27C47`、CocoaPods 1.16.2 和 Flutter 3.50.4。该次 Podfile.lock 中 Stripe 与 StripePaymentSheet 均为 24.7.0，PhoneNumberKit 为 3.8.0，ai_barcode 与 local_notifications_for_us 的原生 Pod 均为 0.0.1。Swift Package Manager 迁移提示和本地通知插件的 Linux 声明警告没有阻止本次 iOS 编译。
+
 首次脚本在输出版本行时出现 `unbound variable`。直接查看该产物的 Info.plist，确认最低 iOS 15.0、短版本 `2.2.01`、构建号 `2042`。修订后将 Runner 的 Debug、Profile 和 Release 版本设置统一指向 `FLUTTER_BUILD_NAME` 和 `FLUTTER_BUILD_NUMBER`，并单独检查各字段。再次运行默认命令，核对版本报告与当前 Flutter 配置 `2.2.09+2060` 一致。
 
 本分支没有归档、上传 TestFlight 或送审操作。

@@ -96,7 +96,7 @@
 
 | 位置 | 对计划的影响 |
 |---|---|
-| [Flutter 版本](../.flutter-version) · [项目依赖](../pubspec.yaml) · [Podfile](../ios/Podfile) | 基线使用 Flutter 3.38.10，验证分支固定 3.50.4，已移除 OneSignal SDK 及通知扩展。Mac 需核对实际 Pods 锁定版本 |
+| [Flutter 版本](../.flutter-version) · [项目依赖](../pubspec.yaml) · [Podfile](../ios/Podfile) | 基线使用 Flutter 3.38.10，验证分支固定 3.50.4，已移除 OneSignal SDK 及通知扩展。Mac 首轮已核对 Pods，Stripe 和 StripePaymentSheet 均为 24.7.0 |
 | [AppDelegate](../ios/Runner/AppDelegate.swift) · [Info.plist](../ios/Runner/Info.plist) | 已通过隐式 Flutter 引擎注册通道。Mac 先核查编译产物，TestFlight 真机再验证单场景启动、前后台恢复、本地通知和 URL Scheme |
 | [本地环境设置](../lib/utils/storage_manager.dart) · [服务器选择](../lib/config/app_config.dart) · [启动入口](../lib/main.dart) | 默认及未识别环境可能走生产服务。首轮使用离线样板，联网前检查 dev137 与支付沙箱 |
 | [App 根布局](../lib/app.dart) · [主导航](../lib/ui/pages/main_page.dart) · [预订弹窗](../lib/ui/pages/booking/booking_dialog.dart) | 存在全局竖屏限制和按 375 × 812 缩放的布局。预订表单已调整初始化时机，需在 Duo 真机验证旋转及折叠时的键盘和状态保持 |
