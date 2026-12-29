@@ -21,31 +21,13 @@ cleanup() {
   fi
 }
 trap cleanup EXIT
-xcrun simctl list -j > "$scratch/simulators.json"
-python3 - "$scratch/simulators.json" "$(xcrun --sdk iphonesimulator --show-sdk-version)" > "$scratch/types" <<'PY'
-import json, re, sys
-with open(sys.argv[1]) as f:
-    inventory = json.load(f)
-def version(s):
-    return tuple(map(int, re.findall(r"\d+", s)[:2]))
-if version(sys.argv[2]) < (27, 1):
-    sys.exit("请先选择带 iOS 27.1+ 模拟器 SDK 的 Xcode。")
-runtimes = sorted((r for r in inventory["runtimes"] if r.get("isAvailable")
-                   and ".iOS-" in r["identifier"] and version(r["version"]) >= (27, 1)),
-                  key=lambda r: version(r["version"]), reverse=True)
-for runtime in runtimes:
-    types = runtime.get("supportedDeviceTypes") or inventory["devicetypes"]
-    phones = {t["name"]: t["identifier"] for t in types if t["name"].startswith("iPhone")}
-    duo = next((phones[n] for n in phones if "duo" in n.lower()), None)
-    regular = next((phones[n] for n in ("iPhone 17", "iPhone 17 Pro", "iPhone 16 Pro", "iPhone 16")
-                    if n in phones), None)
-    if duo and regular:
-        print(runtime["identifier"], regular, duo)
-        break
-else:
-    sys.exit("请在 Xcode 安装 iOS 27.1+ Simulator，确认可创建 iPhone Duo 和普通 iPhone。")
-PY
-read -r runtime phone duo < "$scratch/types"
+python3 -u tool/duo_xcode.py "$scratch/selection" | tee "$report/preflight.txt"
+{
+  IFS= read -r DEVELOPER_DIR
+  IFS= read -r simulator
+  read -r runtime phone duo
+} < "$scratch/selection"
+export DEVELOPER_DIR
 
 export FLUTTER_SUPPRESS_ANALYTICS=true COCOAPODS_DISABLE_STATS=true
 unset FLUTTER_DEVICE_ID
@@ -64,7 +46,7 @@ fi
   xcodebuild -version
   echo "CocoaPods $(pod --version)"
   echo "Flutter $version ($revision)"
-  cat "$scratch/types"
+  echo "$runtime $phone $duo"
 } | tee "$report/versions.txt"
 
 flutter precache --ios
@@ -142,7 +124,7 @@ for label in phone duo; do
   if [[ "$label" == duo ]]; then type=$duo; fi
   device=$(xcrun simctl create "SideQuest $label $$" "$type" "$runtime")
   xcrun simctl bootstatus "$device" -b
-  open -a Simulator --args -CurrentDeviceUDID "$device"
+  open -a "$simulator" --args -CurrentDeviceUDID "$device"
   xcrun simctl install "$device" "$app"
   container=$(xcrun simctl get_app_container "$device" "$bundle" data)
   metrics="$container/tmp/duo-metrics.txt"

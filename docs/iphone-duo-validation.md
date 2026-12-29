@@ -10,10 +10,12 @@
 d=$(mktemp -d) && git clone --depth 1 --single-branch -b feature/iphone-duo-validation https://github.com/taobob629/sidequestApp.git "$d/app" && bash "$d/app/tool/verify_duo.sh"
 ```
 
+- 脚本先检查当前 Xcode，再检查 `/Applications` 和 `~/Applications` 中的 `Xcode*.app`。找到兼容版本后仅为本次进程设置 `DEVELOPER_DIR`，不修改全局设置。桌面报告中的 `preflight.txt` 记录版本和检查结果。
+- 若模拟器 SDK 低于 27.1，请在 [Mac App Store](https://apps.apple.com/app/xcode/id497799835) 更新完整 Xcode，首次打开后完成安装。系统更新中的 Command Line Tools 不含所需的 iOS SDK。若 SDK 已符合要求但缺少运行时，请在 Xcode → Settings → Components 安装 iOS 27.1 或更高版本的模拟器，再运行上面的命令。[Xcode 系统要求](https://developer.apple.com/xcode/system-requirements) · [安装组件](https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components)
 - 验证在临时目录进行，首次下载 Flutter、Dart 依赖和 Pods 需要联网。若现有 Flutter 不匹配，脚本会将 3.50.4 放入 `~/Library/Caches/SideQuest`，不切换其他项目的 SDK。
 - 先编译常规 Debug 入口但不启动，再构建并安装离线样板。脚本核对入口、原生通道、UIScene、最低系统版本、启动画面，并检查两次构建的 Pods 与 App 中都没有旧推送组件。安装前还会核对打包后的 Dart 离线标记。请使用脚本启动样板，直接运行 Dart 文件无法启用原生插件白名单。
 - 每种机型使用新建模拟器，冷启动与后台恢复各三轮。每轮核对进程号和恢复计数。若出现系统权限弹窗，先处理提示。脚本仅删除自己创建的临时模拟器。
-- 按终端提示在 Simulator 切换姿态，每次停留两秒，再回车截图。第二个图标打开预订，修改示例电话后分别切到书本和桌面姿态，检查内容保留。关闭弹窗，第四个图标打开会员码。手动切换横竖屏、左右系统分屏、外屏。无法完成的步骤输入 `s` 后回车。
+- 按终端提示在 Device Hub 或 Simulator 中切换姿态，若窗口未自动切换，选择脚本新建的 `SideQuest duo` 设备。每次停留两秒，再回车截图。第二个图标打开预订，修改示例电话后分别切到书本和桌面姿态，检查内容保留。关闭弹窗，第四个图标打开会员码。手动切换横竖屏、左右系统分屏、外屏。无法完成的步骤输入 `s` 后回车。
 - 只用演示信息。检查桌面 `SideQuest-Duo-*.zip` 中的截图、版本、启动记录和尺寸数据后回传。`poses.txt` 按截图列出当时的前台进程、窗口和折叠区，也会标明跳过的项目。若提前失败，提供终端末尾错误并隐去账号、密钥和个人路径。脚本不会自动发送文件。
 
 ## 本轮边界
@@ -30,6 +32,8 @@ d=$(mktemp -d) && git clone --depth 1 --single-branch -b feature/iphone-duo-vali
 本次按要求从 SideQuest App 移除 OneSignal、iOS 通知扩展及专属权限和 Android 专用资源。新版本不再注册或处理该服务的远程推送，保留本地通知与站内消息。升级时只清理本机旧订阅标识，登录、会员资料和聊天接口不再携带该字段。旧版客户端、服务端发送逻辑、历史设备记录和服务账号均未修改。
 
 ## 本地复测
+
+在仓库根目录执行 `python3 -B tool/test_duo_xcode.py` 可离线复测旧 SDK、多版本选择、缺少运行时和缺少机型的诊断。
 
 在仓库根目录使用固定版本，执行 `flutter pub get` 和 `flutter test --no-pub --dart-define=DUO_SCREENSHOTS=true --reporter expanded`。当前 44 项通过，截图在 `build/duo-preview/`。演示图使用测试尺寸、模拟折叠区和演示码。测试覆盖预订两个入口、表单与请求次数、键盘、状态栏避让、窄屏长店名、扫码按钮和页面返回。另测了保留登录态和购物车的订阅清理、请求字段、旋转后旧尺寸与多个分隔区域。
 
